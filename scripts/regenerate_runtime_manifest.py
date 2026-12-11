@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import hashlib
+import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -21,9 +22,29 @@ EXCLUDED_PARTS = {
 EXCLUDED_NAMES = {"MANIFEST.sha256", ".DS_Store"}
 
 
+def _candidates() -> list[Path]:
+    """Return the repository's files: tracked plus untracked-but-unignored.
+
+    Gitignored local residue (``*.egg-info/`` from an editable install, tool
+    state) is not part of the source tree, so recording it would make the
+    committed manifest depend on the machine that regenerated it. Outside a git
+    checkout (an unpacked sdist) every file is a candidate.
+    """
+    if (ROOT / ".git").exists():
+        listed = subprocess.run(
+            ["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"],
+            cwd=ROOT,
+            check=True,
+            capture_output=True,
+        )
+        names = {name for name in listed.stdout.decode("utf-8").split("\0") if name}
+        return [ROOT / name for name in names]
+    return list(ROOT.rglob("*"))
+
+
 def iter_files() -> list[Path]:
     files: list[Path] = []
-    for path in ROOT.rglob("*"):
+    for path in _candidates():
         if not path.is_file() or path.is_symlink():
             continue
         rel = path.relative_to(ROOT)
