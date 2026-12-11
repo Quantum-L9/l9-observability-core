@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from decimal import Decimal
+
 import pytest
 
 from l9_observability_core import MAX_JSON_SAFE_INTEGER, EventStatus, ExecutionSpan, SpanKind
@@ -51,3 +53,41 @@ def test_event_attributes_are_defensively_copied_and_immutable() -> None:
     assert event.attributes["repo"] == "l9"
     with pytest.raises(TypeError):
         event.attributes["repo"] = "mutated"  # type: ignore[index]
+
+
+def _span_with_attributes(attributes: object) -> ExecutionSpan:
+    return ExecutionSpan(
+        event_id="evt-coercion",
+        occurred_at=LATER,
+        trace=trace(),
+        execution=execution(),
+        attributes=attributes,
+        started_at=NOW,
+        completed_at=LATER,
+        duration_ms=1000,
+        span_kind=SpanKind.INTERNAL,
+        status=EventStatus.COMPLETED,
+    )
+
+
+# R-HOBS-F1: the event model validated attributes only after Pydantic's lax
+# str|int|bool union had run, so a whole-valued float or a Decimal was silently
+# rewritten to an int and recorded as if the producer had sent an integer.
+# validate_attributes rejects both, and canonical payloads forbid floats.
+@pytest.mark.parametrize("value", [1.0, 0.0, -2.0, Decimal("3")], ids=repr)
+def test_event_attributes_reject_non_integer_numbers_instead_of_coercing(value: object) -> None:
+    with pytest.raises(ValueError):
+        _span_with_attributes({"count": value})
+
+
+def test_event_attributes_keep_producer_scalars_exactly() -> None:
+    span = _span_with_attributes({"count": 1, "cached": True, "repo": "1"})
+    assert dict(span.attributes) == {"cached": True, "count": 1, "repo": "1"}
+    assert type(span.attributes["count"]) is int
+    assert type(span.attributes["cached"]) is bool
+    assert type(span.attributes["repo"]) is str
+
+
+def test_event_attributes_reject_non_mapping_input() -> None:
+    with pytest.raises(ValueError):
+        _span_with_attributes([("count", 1)])

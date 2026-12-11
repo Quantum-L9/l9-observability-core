@@ -50,6 +50,16 @@ class ObservabilityEvent(ObservationModel):
             raise ValueError("evidence_refs must be unique")
         return values
 
+    @field_validator("attributes", mode="before")
+    @classmethod
+    def validate_raw_event_attributes(cls, value: object) -> object:
+        # Validate the producer's own values before Pydantic's lax str|int|bool
+        # union can rewrite them (a whole-valued float or a Decimal becomes an
+        # int). Scalars are strict everywhere else in the canonical contract.
+        if not isinstance(value, Mapping):
+            raise ValueError("attributes must be supplied as a mapping")
+        return validate_attributes(value)
+
     @field_validator("attributes", mode="after")
     @classmethod
     def validate_event_attributes(cls, value: Mapping[str, object]) -> FrozenAttributes:
