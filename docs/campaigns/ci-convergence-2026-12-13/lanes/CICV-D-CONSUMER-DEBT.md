@@ -127,6 +127,43 @@ Merged so far: l9-constellation-ingest#10 (`3b2c5c0a`), l9-observability-core#30
 (`496b783b`), Cursor-Governance#2127 (`201482c8`). Hosted proof: tonight's
 natural sink (08:47 UTC) and full suite (10:13 UTC).
 
+## Decisions received (CTO ANSWER CICV-M8, 2026-12-14T04:29Z)
+
+No overlap override is granted. Overlapping work stays committed locally and
+is recorded BLOCKED; the CTO carries the routing to the founder. Work that
+avoids the overlapping files is published.
+
+| Item | Published (non-overlapping) | Held: BLOCKED on the overlapping PR |
+|---|---|---|
+| D2 Website-Bot | Website-Bot#462 (`d9724a5`): WB-5b, wb-design-system, wb-qap-04, seam-design citations (4 of 7 nightly failures) | Branch `agent/cicv-d/wb-required-test` (`ababa75`): post-assembly-mutations citations, census C11-L0-7, wb-qap-02. Overlap: Website-Bot#456 `claude/c11-m5-ret-asm-1796765091`, head `752890ad27f5`, author `cryptoxdog` (C11 campaign), last activity 2026-12-08T23:59Z, "DO NOT MERGE". |
+| D1 ingest | l9-constellation-ingest#11: `enumerate/factory.py` git probe narrowed; 4 behaviour tests, the propagation test fails on the old handler | Branch `agent/cicv-d/ingest-broad-except` (`7ff64c3`, main merged): pipeline errors-not-skips, semantic-cache logging, chunker narrowing. Overlap: ingest#7 `fix/wire-ingest-runtime-contract`, head `b3f8107b3f9a`, author `cryptoxdog`, last activity 2026-09-24T06:39Z. |
+| D2 node-template | l9-node-template#79, now based on `main`, carries #78's commits; #78 closed as superseded (one PR per item). All 21 checks green at `c66711c`, including "Analyze (central Core)" and sha-pins (red on #73-#76 and #78). | none |
+
+Residual (node-template owner): `make check-rules` reports 4 stale rendered
+Cursor rules. Regenerating them replaces hand-maintained guidance (for
+example the `uv.lock` protection rule) with template output. That is a
+guidance decision, not a drift fix, so this lane does not make it.
+
+## D3: measured outcome
+
+PR CI on l9-node-template, one run each, same repository and runner class,
+before (#78 head `3c4e5dd`) and after (#79 head `c66711c`). Durations are
+job wall seconds from the Actions jobs API. Billed minutes use GitHub's
+per-job rounding up. Dollars and queue time were not measured.
+
+| Measure | Before | After |
+|---|---|---|
+| Jobs | 19 | 18 |
+| Billed minutes (per-job ceiling) | 19 | 18 |
+| Job-seconds, all jobs | 174 | 197 |
+| Test-bearing job-seconds | 45 (ci.yml suite 24, pr-pipeline `|| true` 11, Analyze contract FAIL 10) | 40 (Analyze running the suite with the coverage floor 29, ci.yml without tests 11) |
+| Real suite executions | 1, plus 1 that ran no useful tests and 1 failed contract | 1, in the required check |
+
+The +23 total job-seconds come mainly from CodeQL (30 to 49 s), which this
+diff does not touch: single-run variance. Coverage parity is partial: before,
+Analyze ran no tests, so the comparison is of test placement, not identical
+scope. Status: MEASURED_OUTCOME (one sample per side, no repetition).
+
 ## D1: broad-exception worklist
 
 Source: Core `docs/campaigns/cir-2026-12-12/lanes/CIR-L14.md`. Sink run
@@ -181,9 +218,7 @@ unknown), fix or justification, regression proof and successor scan outcome.
 
 ## D3: expense measurement
 
-Status: **unmeasured**. No comparable post-fix run exists yet. Input: Core #574
-(phase duration and `tools/pr_expense_guard.py`). A comparison needs the same
-test scope and comparable runners, with revisions and run attempts recorded.
+Measured: see "D3: measured outcome" above.
 
 ## Acceptance ledger
 
