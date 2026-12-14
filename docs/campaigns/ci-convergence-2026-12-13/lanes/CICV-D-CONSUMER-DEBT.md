@@ -244,14 +244,18 @@ found 33 handlers whose body only passes, continues or returns a constant.
 | CG-D1-06 | CG `99a79193`, `ops/scripts/tool_pattern_extractor.py:169` | analysis tool skips an unreadable row | low impact | residual, CG owner |
 | CG-D1-07 | CG `99a79193`, `ops/autonomy/session_role.py:150` | role-probe fault means not a child | fail-open for child restrictions by design | CTO finding; not changed |
 | CG-D1-08..34 | gates, merge policy, role probes, hooks | each converts a fault to a denial, a finding or a documented fail-open hook contract | legitimate boundaries | none |
-| ING-D1-01..02 | ingest `eb900366`, `pipeline.py:56,65` | per-file fault counted as `skipped`, no log, run reports success | genuine defect (silent loss, false success) | `stats["errors"]` + warning; others propagate. Branch `agent/cicv-d/ingest-broad-except` (CICV-D1-ING-1) |
-| ING-D1-03 | ingest `eb900366`, `cache/semantic_cache.py:39` | best-effort cache write: `pass` | legitimate boundary, silent | logged with traceback (same branch) |
-| ING-D1-04 | ingest `eb900366`, `enumerate/factory.py:34` | git probe | over-broad fallback | narrowed to `OSError`, `CalledProcessError` |
-| ING-D1-05..06 | ingest `eb900366`, `chunk/data_chunker.py:23,39` | JSON/YAML parse fallback | over-broad fallback | narrowed to the parser's documented errors |
+| ING-D1-01..02 | ingest `eb900366`, `pipeline.py:56,65` (now `:60,71` at `a150effa0030`) | per-file fault counted as `skipped`, no log, run reports success | genuine defect (silent loss, false success); the breadth is A.4's deliberate graceful degradation, so legitimate boundary with logging | broad handler kept; failed file counted in `stats["errors"]` and logged `ingest.file_error` with its stage and error type. l9-constellation-ingest#13, `0359bb9`, merged `a150effa0030` |
+| ING-D1-03 | ingest `eb900366`, `cache/semantic_cache.py:39` (now `:43`) | best-effort cache write: `pass` | legitimate boundary with logging (was silent) | broad handler kept; logs `semantic_cache.set_failed` with the error type. #13 |
+| ING-D1-04 | ingest `eb900366`, `enumerate/factory.py:34` (now `:38-40`) | git probe falls back to the filesystem walk | legitimate boundary with logging (A.4) | `CalledProcessError` returns quietly (not a work tree); any other fault is logged `enumerate.git_probe_failed` and falls back. #11 narrowed it, which A.4 forbids; #12 (`3c8d2eab196c`) restored the breadth with logging |
+| ING-D1-05..06 | ingest `eb900366`, `chunk/data_chunker.py:23,39` | JSON/YAML parse fallback to window chunks | legitimate boundary (documented degradation; content is still chunked, nothing is lost) | no change; behaviour pinned by `test_invalid_yaml_falls_back_to_window_chunks` and the key-chunking tests in #13 |
 
 Regression proof: Cursor-Governance#2127, 3 of 5 new tests fail on the old
-handlers. Ingest branch: 6 of 12 fail. Successor scan: pending the next sink
-night after merge. Residual Cursor-Governance hits: 274 minus 3 fixed; the
+handlers. Ingest #13: 6 of 12 failure-semantics tests fail on the old
+handlers; the YAML key-chunking test is guarded by `importorskip("yaml")`
+because PyYAML is the optional `[chunking]` extra. Successor scan: pending the
+next natural sink night after each merge (CG #2127 at `201482c8`, ingest #13
+at `a150effa0030`). The ingest broad handlers remain `L9-PYTHON-BROAD-EXCEPT`
+hits by design (A.4); the scan is expected to show the same six, now logging. Residual Cursor-Governance hits: 274 minus 3 fixed; the
 classified boundaries remain hits by design.
 
 Other finding: `environment/agents/generated-data/tests/test_ingest_memory_candidate.py`
@@ -283,5 +287,5 @@ control that was not executed.
 | D2-QWC | Quantum-Website-Cursor | BLOCKED | `2ca0a961e0c1` | QWC#24 `8f4d8a5`, QWC#25 `34865bb` (unmerged) | QWC#24 Analyze red at check | 42 of 60 type errors corrected on #25; no test files in frontend or backend | NOT_RUN | full suite 49263986485/1 job 151564980379 at `2ca0a961e0c1`: failure, contract absent | — | QWC owner / lane A: 18 type errors from missing modules (payments.ts 15, OnboardingWizard.tsx 3), no test suite | enrollment or a real suite |
 | D2-WB | Website-Bot | BLOCKED | `6bfb141be586` | branch head `ababa75` (unpublished) | Website-Bot#462 merged (4 of 7 fixed) | 60 pass, 0 fail over the six affected files; tsc 0 errors; Biome clean | env leak fails WB-5b; loosened SAFE_CSS_VALUE fails theme; unretired census deletion fails C11-L0-7 | full suite 49263986485/1 job 151564980527 at `6bfb141be586`: failure, 3 fail (#392, #520, #1801) | — | C11: overlap with Website-Bot#456 | 18 TODO-marked open findings remain the C11 campaign's |
 | D1-CG | Cursor-Governance | FIXED_AND_QUALIFIED pending CI | `99a79193` | Cursor-Governance#2127 | #2127 | 5 behaviour tests; coverage gates PASS | 3 of 5 fail on the old handlers | pending sink | — | — | CG-D1-06, CG-D1-07, stale namespace test |
-| D1-ING | l9-constellation-ingest | BLOCKED | `eb900366` | branch `agent/cicv-d/ingest-broad-except` | — | 12 behaviour tests; suite 19 passed; ruff and mypy clean | 6 of 12 fail on the old handlers | — | — | CTO: CICV-D1-ING-1 (overlap #7) | — |
+| D1-ING | l9-constellation-ingest | FIXED_AND_QUALIFIED | `eb900366` | `a150effa0030` (#13 head `0359bb9`) | l9-constellation-ingest#13, 12/12 checks green, merged | 23 tests (failure semantics 13); ruff and mypy clean | 6 of 12 fail on the old handlers | successor scan pending the next natural sink | — | — | the six remain broad-except hits by design (A.4) |
 | D3 | lane D | MEASURED_OUTCOME | `3c4e5dd` (#78) | `c66711c` (#79) | l9-node-template#79 | PR CI, one run per side | NOT_RUN | — | billed minutes 19 to 18; test-bearing job-seconds 45 to 40 | — | post-merge PR comparison UNMEASURED (no post-merge PR run) |
