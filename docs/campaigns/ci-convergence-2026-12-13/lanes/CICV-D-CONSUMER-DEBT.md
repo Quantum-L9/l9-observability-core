@@ -115,6 +115,18 @@ lock format was introduced and mandatory auditing is unchanged.
   exists.
 - **CICV-D2-WB-1.** Overlap waiver against Website-Bot#456.
 
+## Decisions received (CTO ANSWER CICV-M5, 2026-12-14T04:16Z)
+
+| Question | Answer | Outcome |
+|---|---|---|
+| CICV-D2-NT-1 | PR tests run in the central "Analyze (central Core)" (ADR-0016); fix node-template's contract, tests and sha-pins. | Stacked child l9-node-template#79 on #78 (ADR-0052: its files are outside #78's scope). Moves the coverage floor into `repo-test-fast`, makes ci.yml's tests and Codecov dispatch-only, removes pr-pipeline's redundant test job, SHA-pins every action, and restates `test_workflow_versions.py` on the pinned v7 major. Core `ceb6990`'s judge, with Core's scope policy and `GITHUB_REPOSITORY`: BUDGETED_FULL (exit 0) on #79's tree, FULL_PYTEST (exit 1) at base. Merge order: #79 into #78's branch, then #78. |
+| CICV-D2-QWC-1 | Do not remove from any required list; use a legitimate no-test representation if one exists, else BLOCKED. | **BLOCKED, owner lane A/Core.** None exists at Core `ceb6990` or in Core#576 (`990e300`): `tools/l9_repo/contract.py` admits only `schema`, `facade`, `required_phases` and `pr_test_budget_seconds`; the judge reads an empty selection as ZERO_TESTS; the nightly runs `test`. Missing: a Core-validated contract declaration of "no test suite", with a reason, reported as an explicit non-PASS status. Wake: lane A lands it. |
+| CICV-D1-ING-1 / CICV-D2-WB-1 | No blanket waiver. Merge main and publish; if the overlap is another owner's PR, name it. | Ingest: main merged (`7ff64c3`, contract + lock), validate/check/test-fast green, still blocked by ingest#7 (`fix/wire-ingest-runtime-contract`, head `b3f8107b`, owner `cryptoxdog`, 80 d dormant) - CICV-D1-ING-2. Website-Bot: blocked by Website-Bot#456 (`claude/c11-m5-ret-asm-1796765091`, head `752890ad`, owner `cryptoxdog` via the C11 campaign, "DO NOT MERGE") - CICV-D2-WB-2. |
+
+Merged so far: l9-constellation-ingest#10 (`3b2c5c0a`), l9-observability-core#30
+(`496b783b`), Cursor-Governance#2127 (`201482c8`). Hosted proof: tonight's
+natural sink (08:47 UTC) and full suite (10:13 UTC).
+
 ## D1: broad-exception worklist
 
 Source: Core `docs/campaigns/cir-2026-12-12/lanes/CIR-L14.md`. Sink run
@@ -128,7 +140,7 @@ widened the rule in place. Hits are not proven defects. The SDK rule declares
 | Cognitive.Engine.Graphs | 112 | not leased | Residual; needs a CTO lease |
 | Enrichment.Inference.Engine | 108 | not leased | Residual; needs a CTO lease |
 | l9-constellation-ingest | 6 (issue #9) | leased | Triage with behavior tests |
-| l9-node-template | 5 | leased | Triage with behavior tests |
+| l9-node-template | 5 | leased | Classified: `tracing.py:45,69,85` record on the span and re-raise; `bootstrap.py:100` documented degrade with a debug log; `repo_normalizer_v1.0.0.py:228` parse error becomes a violation (fail closed). All legitimate boundaries; no change. |
 
 ### Findings resolved or classified
 
