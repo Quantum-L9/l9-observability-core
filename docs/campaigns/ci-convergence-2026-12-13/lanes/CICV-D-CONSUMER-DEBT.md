@@ -136,13 +136,17 @@ avoids the overlapping files is published.
 | Item | Published (non-overlapping) | Held: BLOCKED on the overlapping PR |
 |---|---|---|
 | D2 Website-Bot | Website-Bot#462 (`d9724a5`): WB-5b, wb-design-system, wb-qap-04, seam-design citations (4 of 7 nightly failures) | Branch `agent/cicv-d/wb-required-test` (`ababa75`): post-assembly-mutations citations, census C11-L0-7, wb-qap-02. Overlap: Website-Bot#456 `claude/c11-m5-ret-asm-1796765091`, head `752890ad27f5`, author `cryptoxdog` (C11 campaign), last activity 2026-12-08T23:59Z, "DO NOT MERGE". |
-| D1 ingest | l9-constellation-ingest#11: `enumerate/factory.py` git probe narrowed; 4 behaviour tests, the propagation test fails on the old handler | Branch `agent/cicv-d/ingest-broad-except` (`7ff64c3`, main merged): pipeline errors-not-skips, semantic-cache logging, chunker narrowing. Overlap: ingest#7 `fix/wire-ingest-runtime-contract`, head `b3f8107b3f9a`, author `cryptoxdog`, last activity 2026-09-24T06:39Z. |
+| D1 ingest | l9-constellation-ingest#11 opened with a narrowed git probe (`80df237`). Codex (P1) showed that ingest's `AGENTS.md` A.4 records all six handlers as deliberate graceful degradation, "do not narrow". The correction (broad fallback kept, failure logged; `73a4777`) now overlaps ingest#7 on `factory.py` and cannot be pushed. #11's head is **not ready to merge**. | Branch `agent/cicv-d/ingest-broad-except` (`18416a9`, main merged), reworked to A.4: broad fallbacks kept; per-file failures counted in `errors` and logged, not counted as skipped; git-probe and cache-write failures logged; chunker unchanged. 5 of 11 tests fail on main's handlers. Overlap: ingest#7 `fix/wire-ingest-runtime-contract`, head `b3f8107b3f9a`, author `cryptoxdog`, last activity 2026-09-24T06:39Z. |
 | D2 node-template | l9-node-template#79, now based on `main`, carries #78's commits; #78 closed as superseded (one PR per item). All 21 checks green at `c66711c`, including "Analyze (central Core)" and sha-pins (red on #73-#76 and #78). | none |
 
 Residual (node-template owner): `make check-rules` reports 4 stale rendered
 Cursor rules. Regenerating them replaces hand-maintained guidance (for
 example the `uv.lock` protection rule) with template output. That is a
 guidance decision, not a drift fix, so this lane does not make it.
+
+Lesson (D1): a repository's own recorded exception policy (ingest
+`AGENTS.md` A.4) outranks a scanner's narrowing heuristic. Where the
+repository deliberately degrades, the defect to fix is silence, not breadth.
 
 ## D3: measured outcome
 
