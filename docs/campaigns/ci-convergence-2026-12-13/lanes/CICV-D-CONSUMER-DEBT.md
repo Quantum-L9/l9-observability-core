@@ -273,6 +273,64 @@ unknown), fix or justification, regression proof and successor scan outcome.
 
 Measured: see "D3: measured outcome" above.
 
+## D-f: tainted-env subprocess findings (CICV-M37, read-only)
+
+Rule `python.lang.security.audit.dangerous-subprocess-use-tainted-env-args`,
+reproduced with semgrep 1.186.0 over the three main checkouts (529 files):
+exactly four hits. The code-scanning alerts API returned 403, so the alert
+records were not cross-checked. No edit, waiver or suppression was made.
+
+| Identity | Repository @ main, path:line | Taint source | Credential to argv, logs or artifacts | Existing mitigations | Verdict |
+|---|---|---|---|---|---|
+| DF-1 | l9-ci-core `a33d890e606a`, `.github/actions/validate-bundle/validate.py:74` | action inputs `L9_EXECUTABLE` (argv[0]), `L9_BUNDLE`, `L9_MINIMUM_SDK_VERSION`; every caller is a Core workflow passing `steps.sdk.outputs.executable` and a fixed `.l9/runtime/<matrix>/finding-bundle.json` | none: argv is two paths and an optional version, echoed as `Executing SDK command` | list argv, no shell; executable must be an absolute executable file; bundle resolved and confined to `GITHUB_WORKSPACE` | mitigated (residual: `L9_MINIMUM_SDK_VERSION` unvalidated, one argv element, no caller sets it) |
+| DF-2 | l9-ci-core `a33d890e606a`, `.github/actions/run-repository-verification/run.py:1441` (`_run_scope_tool` = `subprocess.run`) | `RUNNER_TEMP` (mkdtemp dir), `L9_REPOSITORY_WORKSPACE`, base SHA from `GITHUB_EVENT_PATH` (`pull_request.base.sha` / `merge_group.base_sha`) or `git rev-list` output | none: paths and a SHA; only the tool's last stderr line reaches the log | every base checked against `_FULL_SHA` (`^[0-9a-f]{40}$`); fixed tool path under `sys.executable -I`; list argv; 180 s timeout | mitigated (residual: `.match` with `$` accepts one trailing newline; worst case a bad revision) |
+| DF-3 | Cognitive.Engine.Graphs `bd6c2b379c5f`, `tools/scanner_outcomes.py:296` | `GGSHIELD_IMAGE` env into `docker run` argv (workflow pins `gitguardian/ggshield:v1.53.0@sha256:387ad146…`) | key not in argv (`-e GITGUARDIAN_API_KEY` by name; CI context likewise); masked by Actions; outputs and summary carry outcome and reason only | `GGSHIELD_IMAGE_PATTERN.fullmatch` (release tag plus 64-hex digest) before argv is built and in the caller (CEG #642); workflow on `pull_request`/`push`, read-only permissions | mitigated (true positive of the pattern, closed by allow-list) |
+| DF-4 | l9-graphiti-memory `ca7cf168b3f8`, `tools/phase6/scripts/collect_host_evidence.py:90` | `--config` JSON (via `confined()`): host, ssh_user, ssh_port, known_hosts_file | none in argv (ssh default identity); artifact stores raw `docker ps --no-trunc` and `docker info` JSON | allow-list regexes (no leading `-`, no spaces or shell characters); port 1 to 65535; known_hosts absolute without `..`; staging lock; constant remote script on stdin; BatchMode, StrictHostKeyChecking | mitigated for injection; residual: a staging container started with a secret in its command line would land in the "non-secret" evidence artifact (not observed: UNKNOWN); `.match` with `$` accepts a trailing newline |
+
+CEG credential-disclosure path: `run_gitguardian_scan` writes ggshield's
+stderr and stdout to the job log; argv carries no `--show-secrets`, so ggshield
+is expected to obfuscate matched secrets. That expectation was not verified
+against v1.53.0's JSON output (UNKNOWN). The API key itself never reaches argv,
+the log or an output.
+
+## D-g: duplicated CI phases (CICV-M37, measurement only)
+
+Wall seconds per phase from the Core nightly full-suite job logs (`phase X
+took`, or `+ make X` timestamps where the older baseline printed none).
+Nothing was removed. Runs: natural run 49263986485 (2026-12-14, Core
+`b47e057d0dca`) and baseline run 49097500048 (2026-12-13, Core `afbaa1aab457`).
+
+l9-deploy at `ffff24128d24` (jobs 151564980120 and 151027859841):
+
+| Phase | Command | 2026-12-14 | 2026-12-13 |
+|---|---|---|---|
+| setup | `make setup` | 2.9 s | 2.9 s |
+| validate | `ruff check .`; `mypy src/l9_deploy`; `pytest -q --cov=l9_deploy --cov-branch --cov-report=term-missing --cov-report=xml --cov-fail-under=75` | 60.5 s (pytest 54.32 s, 616 passed, 86.94%) | 41.5 s (pytest 37.44 s, 616 passed) |
+| check | `make check` | 1.7 s | 1.1 s |
+| test | the same pytest command, byte for byte | 52.7 s (pytest 52.03 s, 616 passed, 86.94%) | 36.0 s to the result line (pytest 35.52 s, 616 passed) |
+
+Equivalence: validate and test run the identical pytest command over the same
+616 tests with the same coverage; the receipt counts both phases
+(collected 616, executed 616, passed 616). The duplicated cost is the whole
+test phase: 52.7 s and about 36 s on the two nights. PR CI was not measured.
+
+Quantum-L9/.github at `56e0bb2570e3` (jobs 151564980268 and 151027859920),
+validate subphases by log markers:
+
+| Subphase | Marker | 2026-12-14 | 2026-12-13 |
+|---|---|---|---|
+| SHA-pin audit (governance) | to `Checked 71 uses: references.` | 11.5 s | 11.4 s |
+| Semantic-foundation closure | to `PASS semantic-foundation closure` | 67.1 s | 64.4 s |
+| Release-history and admission suite | `repo-validate: shallow checkout; fetching full history` to end of validate | 1578.6 s | 1531.0 s |
+| validate total | `phase validate took` / `+ make check` | 1657.2 s | 1607.0 s |
+| test | `phase test took` | 8.6 s | 8.6 s |
+
+No duplication found in .github: the test phase runs a different suite (the
+workflow starter validation), and that suite itself asserts that repo-check
+re-runs neither the SHA-pin audit nor the semantic closure and that the
+starter suite runs exactly once. Measured only; scope limited to these two
+legs.
+
 ## Acceptance ledger
 
 Row fields follow the pack's `report_row_fields`. `NOT_RUN` marks a negative
