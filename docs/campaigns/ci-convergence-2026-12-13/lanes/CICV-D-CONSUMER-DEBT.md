@@ -314,6 +314,15 @@ Equivalence: validate and test run the identical pytest command over the same
 (collected 616, executed 616, passed 616). The duplicated cost is the whole
 test phase: 52.7 s and about 36 s on the two nights. PR CI was not measured.
 
+Cause: l9-deploy `Repo.mk:51` declares `repo-validate: lint typecheck
+repo-test ...`, so validate runs the whole `repo-test` suite before the facade
+runs `repo-test` again. Before/after (CICV-M39): the rows above are the
+**before**, at l9-deploy main `ffff24128d24` (still main at
+2026-12-14T16:33Z). The removal is a master-owned lane
+(session_01FYrDGXg8mt51XkAqRgwtG9) dropping `repo-test` from
+`repo-validate`; lane D makes no l9-deploy change. **After**: pending that
+lane's merge and the next natural nightly full suite; not yet measured.
+
 Quantum-L9/.github at `56e0bb2570e3` (jobs 151564980268 and 151027859920),
 validate subphases by log markers:
 
