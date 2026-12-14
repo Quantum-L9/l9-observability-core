@@ -29,7 +29,7 @@ never edited.
 |---|---|---|
 | D2 | P1 | Root-cause each red full-suite consumer leg of run 49097500048 and the ingest dependency audit. Fix at the owner, route a common Core cause to lane A once, or record BLOCKED with owner and next proof. |
 | D1 | P1 | Fix a bounded, prioritized set of genuine broad-exception defects with behavior tests. Record every finding's identity, revision/path/line, classification and successor scan. |
-| D3 | P1/P2 | One comparable before/after expense measurement with coverage parity, from existing telemetry (Core #574), or an explicit `unmeasured` status. No new observability system. |
+| D3 | lane D | MEASURED_OUTCOME | `3c4e5dd` (#78) | `c66711c` (#79) | l9-node-template#79 | PR CI, one run per side | NOT_RUN | — | billed minutes 19 to 18; test-bearing job-seconds 45 to 40 | — | post-merge PR comparison UNMEASURED (no post-merge PR run) |
 
 ## D2: current-head census
 
@@ -168,6 +168,51 @@ diff does not touch: single-run variance. Coverage parity is partial: before,
 Analyze ran no tests, so the comparison is of test placement, not identical
 scope. Status: MEASURED_OUTCOME (one sample per side, no repetition).
 
+Post-merge comparison: UNMEASURED. #79 merged at 2026-12-14T06:12:28Z
+(`3a03fb1`), and no `pull_request` run on l9-node-template exists after it,
+so no comparable post-merge PR run is available.
+
+## D2: natural full-suite witness (CICV-M27)
+
+Scheduled run only, nothing dispatched (CICV-D3). Full suite: l9-ci-core run
+49263986485, attempt 1, event `schedule`, created 2026-12-14T10:21:07Z, Core
+`b47e057d0dca`, run conclusion `failure` (28 legs green, 2 red). Baseline:
+run 49097500048, Core `afbaa1aab457`, 2026-12-13T10:18:45Z. Receipt artifacts
+are named `l9-core-analyze-receipt-49263986485-1-nightly-full-suite-<owner>-<repo>`.
+
+| Leg | Baseline job | Witness job | Revision | Conclusion | Receipt artifact id |
+|---|---|---|---|---|---|
+| Cursor-Governance | 151027859842 failure | 151564980177 | `201482c85a03` | success | 16742206703 |
+| l9-node-template | 151027859899 failure | 151564980434 | `3a03fb1315d8` | success | 16740380039 |
+| l9-constellation-ingest | 151027859914 failure | 151564980342 | `3c8d2eab196c` | success (11 collected, 11 passed) | 16740145100 |
+| l9-cognitive-runtime | 151027859985 failure | 151564980372 | `47ff4312a7c4` | success | 16739302121 |
+| Website-Bot | 151027859900 failure | 151564980527 | `6bfb141be586` | failure | 16739563009 |
+| Quantum-Website-Cursor | 151027859957 failure | 151564980379 | `2ca0a961e0c1` | failure (contract: required mode and `.l9/repo-workflow.json` absent) | 16739617822 |
+
+Ingest dependency audit: nightly findings sink run 49248398464 (event
+`schedule`, Core `b47e057d0dca`), job 151512198560, success. `uv export
+--frozen --all-packages` gave 22 pinned packages; pip-audit 2.9.0 reported
+"No known vulnerabilities found". Issue #9's audit gap is closed.
+
+Website-Bot, three failing tests at `6bfb141b`, diagnosed read-only:
+
+- #392 `post-assembly-mutations: shape, classification and citations`: the
+  M-04 citation anchor is no longer at `src/stages/SiteBuildStage.ts:262-263`.
+- #520 `C11-L0-7`: census record C11-L0-017 names
+  `src/build-sandbox/prevalidate.ts`, which no longer exists.
+- #1801 `wb-qap-02`: the test expects the old `{active && <style ...>}` slot
+  form; the component now renders `{active ? (...)}`.
+
+All three are stale citations or assertions, and the held branch
+`agent/cicv-d/wb-required-test` (`ababa75`) corrects each. Every file it
+touches (`docs/campaigns/campaign-11-sce-gdr-02/integration/post-assembly-mutations.yaml`,
+`tests/unit/c11-supersession.test.ts`, `tests/unit/wb-qap-02-visual-slot.test.ts`)
+is also changed by open Website-Bot#456 (C11, head `752890ad`, do not merge)
+and lies in C11's area, so it stays BLOCKED with C11 as owner. The missing
+fixture `consumer/fixtures/replay-qap/seo-bot/absent-structured-content.json`
+belongs to TODO-marked test #290 (open finding C11-L7-F08), not to a counted
+failure.
+
 ## D1: broad-exception worklist
 
 Source: Core `docs/campaigns/cir-2026-12-12/lanes/CIR-L14.md`. Sink run
@@ -231,12 +276,12 @@ control that was not executed.
 
 | work_id | owner | status | exact_input_revision | exact_output_revision_or_artifact_digest | merge_PR_and_checks | evidence_scope | negative_control_results_or_NOT_RUN | hosted_run_attempt_and_subject | measured_outcome | blocker_owner_and_wake_trigger | residual_obligations |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| D2-CR | cognitive-runtime | VERIFIED_SATISFIED | `50621935a3b7` | `47ff431` (#74) | merged upstream | contract present at main | NOT_RUN (not this lane's change) | pending full suite 2026-12-14 10:13 UTC | — | — | — |
-| D2-CG | Cursor-Governance | VERIFIED_SATISFIED | `3a6f5297356d` | main `99a79193` (fix `72b95e0d`) | merged upstream | hydration dir 48 passed at main | NOT_RUN (not this lane's change) | pending full suite 2026-12-14 10:13 UTC | — | — | — |
-| D2-INGEST | l9-constellation-ingest | FIXED_AND_QUALIFIED | `eb900366acb0` | `5d034002ebb3` | l9-constellation-ingest#10, 12/12 checks green | contract validate PASS; setup/validate/check/test-fast; uv.lock reproducible; audit 21 pkgs, 0 vulns | stale lock fails `make validate` | pending sink 08:47 and full suite 10:13 UTC | — | CTO merge | ruff format drift (17 files, never gated); 10 Semgrep findings (D1) |
-| D2-NT | l9-node-template | BLOCKED | `5c2d93ae9273` | `3c4e5dd0b4cf` | l9-node-template#78; Analyze and sha-pins red | contract validate PASS; five phases exit 0; 144 tests | missing leaf, facade drift and 600 s budget each refused | — | — | CTO: CICV-D2-NT-1 | `make check-rules`: 4 stale rendered rules (never gated) |
-| D2-QWC | Quantum-Website-Cursor | BLOCKED | `2ca0a961e0c1` | — | — | no test files in frontend or backend | NOT_RUN | — | — | CTO / lane A: CICV-D2-QWC-1 | enrollment or a real suite |
-| D2-WB | Website-Bot | BLOCKED | `41f2573bfff2` | branch head `ababa75` (unpublished) | — | 60 pass, 0 fail over the six affected files; tsc 0 errors; Biome clean | env leak fails WB-5b; loosened SAFE_CSS_VALUE fails theme; unretired census deletion fails C11-L0-7 | — | — | CTO: CICV-D2-WB-1 | 18 TODO-marked open findings remain the C11 campaign's |
+| D2-CR | cognitive-runtime | VERIFIED_SATISFIED | `50621935a3b7` | `47ff431` (#74) | merged upstream | contract present at main | NOT_RUN (not this lane's change) | full suite 49263986485/1 job 151564980372 at `47ff4312a7c4`: success | — | — | — |
+| D2-CG | Cursor-Governance | VERIFIED_SATISFIED | `3a6f5297356d` | main `99a79193` (fix `72b95e0d`) | merged upstream | hydration dir 48 passed at main | NOT_RUN (not this lane's change) | full suite 49263986485/1 job 151564980177 at `201482c85a03`: success | — | — | — |
+| D2-INGEST | l9-constellation-ingest | FIXED_AND_QUALIFIED | `eb900366acb0` | `5d034002ebb3` | l9-constellation-ingest#10, 12/12 checks green | contract validate PASS; setup/validate/check/test-fast; uv.lock reproducible; audit 21 pkgs, 0 vulns | stale lock fails `make validate` | full suite 49263986485/1 job 151564980342 at `3c8d2eab196c`: success; sink 49248398464 job 151512198560: pip-audit 22 pkgs, 0 vulns | — | — | ruff format drift (17 files, never gated); 10 Semgrep findings (D1) |
+| D2-NT | l9-node-template | FIXED_AND_QUALIFIED | `5c2d93ae9273` | `3a03fb1315d8` | l9-node-template#79, 21/21 checks green | contract validate PASS; five phases exit 0; 144 tests | missing leaf, facade drift and 600 s budget each refused | full suite 49263986485/1 job 151564980434 at `3a03fb1315d8`: success | see D3 | — | `make check-rules`: 4 stale rendered rules (never gated) |
+| D2-QWC | Quantum-Website-Cursor | BLOCKED | `2ca0a961e0c1` | QWC#24 `8f4d8a5`, QWC#25 `34865bb` (unmerged) | QWC#24 Analyze red at check | 42 of 60 type errors corrected on #25; no test files in frontend or backend | NOT_RUN | full suite 49263986485/1 job 151564980379 at `2ca0a961e0c1`: failure, contract absent | — | QWC owner / lane A: 18 type errors from missing modules (payments.ts 15, OnboardingWizard.tsx 3), no test suite | enrollment or a real suite |
+| D2-WB | Website-Bot | BLOCKED | `6bfb141be586` | branch head `ababa75` (unpublished) | Website-Bot#462 merged (4 of 7 fixed) | 60 pass, 0 fail over the six affected files; tsc 0 errors; Biome clean | env leak fails WB-5b; loosened SAFE_CSS_VALUE fails theme; unretired census deletion fails C11-L0-7 | full suite 49263986485/1 job 151564980527 at `6bfb141be586`: failure, 3 fail (#392, #520, #1801) | — | C11: overlap with Website-Bot#456 | 18 TODO-marked open findings remain the C11 campaign's |
 | D1-CG | Cursor-Governance | FIXED_AND_QUALIFIED pending CI | `99a79193` | Cursor-Governance#2127 | #2127 | 5 behaviour tests; coverage gates PASS | 3 of 5 fail on the old handlers | pending sink | — | — | CG-D1-06, CG-D1-07, stale namespace test |
 | D1-ING | l9-constellation-ingest | BLOCKED | `eb900366` | branch `agent/cicv-d/ingest-broad-except` | — | 12 behaviour tests; suite 19 passed; ruff and mypy clean | 6 of 12 fail on the old handlers | — | — | CTO: CICV-D1-ING-1 (overlap #7) | — |
-| D3 | lane D | unmeasured | — | — | — | — | NOT_RUN | — | unmeasured | — | needs a comparable post-fix run |
+| D3 | lane D | MEASURED_OUTCOME | `3c4e5dd` (#78) | `c66711c` (#79) | l9-node-template#79 | PR CI, one run per side | NOT_RUN | — | billed minutes 19 to 18; test-bearing job-seconds 45 to 40 | — | post-merge PR comparison UNMEASURED (no post-merge PR run) |
