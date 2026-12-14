@@ -340,6 +340,72 @@ re-runs neither the SHA-pin audit nor the semantic closure and that the
 starter suite runs exactly once. Measured only; scope limited to these two
 legs.
 
+### C3: duplicate removal ledger (CICV-M45)
+
+Survey: all 28 legs of natural full-suite run 49263986485, comparing each
+leg's `phase X took` lines and the receipt's executed counts per phase.
+Core runs `setup validate check test` on a scheduled event and `setup
+validate check test-fast` on a pull request
+(`run-repository-verification/run.py:909-921`), and its activation contract
+defines validate as structural validation, check as static checks and test
+as the suite (`docs/ACTIVATION.md:80-104`). A leaf that also runs another
+phase's work therefore pays for it twice. Only the rows below show a
+repeated operation; 25 legs run the suite in one phase only. Nothing was
+removed by lane D.
+
+| ID | Operation (owner) | Obligation it satisfies | Already satisfied by existing evidence? | Independence or environment reason to keep | Before | After |
+|---|---|---|---|---|---|---|
+| C3-1 | l9-deploy whole pytest suite with the 75% coverage floor, in `repo-validate` (via the `repo-test` prerequisite, `Repo.mk:51`) and again in `repo-test` (owner: l9-deploy; removed by master lane B, l9-deploy#126) | test-phase suite plus coverage floor | yes: the test phase runs the byte-identical command over the same 616 tests with the same 86.94% coverage | none found: same runner, same environment, same command | nightly at `ffff24128d24`: test phase 52.7 s (2026-12-14) and about 36 s (2026-12-13) repeated; PR Analyze job 150535207237 (2026-12-12, `c76c305b`): 114 s, suite run twice (47.83 s in validate, 28.56 s in test-fast) | PR: Analyze jobs 151825695709 (`d2747903`) 57 s and 151843681359 (`1caa74e9`) 62 s, validate 3.3 to 3.5 s, suite once (23.27 to 24.78 s). Nightly: pending the next natural full suite after #126 merged at 2026-12-14T17:03:47Z |
+| C3-2 | l9-deploy static gates (`lint typecheck contracts workflows metadata contract-scan alignment shell-syntax compile`) in `repo-validate` and again in `repo-check` (`Repo.mk:51,53`) (owner: l9-deploy) | static checks (check phase) | yes: validate runs the same targets before check | none found | check phase 1.7 s (2026-12-14), 1.1 s (2026-12-13) repeated | finding to the l9-deploy owner; not measured after #126 |
+| C3-3 | l9-graphiti-memory whole pytest suite in `repo-validate` (`scripts/validate_release.sh`, `== pytest ==`) and again in `repo-test` (`pytest -q -p no:cacheprovider`) (owner: l9-graphiti-memory) | test-phase suite | yes on counts: both report 4383 passed, 600 skipped, 11 subtests at `ca7cf168b3f8` | possible: `validate_release.sh` runs the suite inside release validation (candidate digest before and after, a 25-gate preflight), so its run may bind release evidence the test phase does not; for the owner to confirm | nightly job 151564980463: 141.83 s in test after 142.57 s in validate (validate 192.8 s, test 143.4 s) | finding to the l9-graphiti-memory owner; PR CI UNMEASURED (its Actions API needs a push-level attach, which lane D does not hold) |
+| C3-4 | l9-graphiti-memory ruff plus `tools/assurance/*` checks in `repo-validate` and again in `repo-check` (owner: l9-graphiti-memory) | static and assurance checks | yes: the same commands run in validate first | none found | check phase 3.9 s repeated | finding to the l9-graphiti-memory owner |
+
+Counter-evidence: Quantum-L9/.github runs its 763-test release-history and
+admission suite only in validate. Its test phase (8.6 s) is a different
+suite that asserts no re-run. No row.
+
+### C5: machine-consumable intelligence catalog (CICV-M45)
+
+Existing Core artifacts a morning producer can read without re-analysis.
+Core main `a33d890e606a`. Retention is the workflow's `retention-days`; no
+upload in this list relies on the repository default (the
+`artifact-and-log-retention` endpoint is refused through this session's
+proxy, so the default is UNKNOWN). Fetch: list a run's artifacts with
+`GET /repos/Quantum-L9/l9-ci-core/actions/runs/{run_id}/artifacts`, then
+download with `GET /repos/Quantum-L9/l9-ci-core/actions/artifacts/{id}/zip`.
+
+| Artifact | Schema | Producer (workflow, job or step) | Name pattern | Retention | Contents and notes |
+|---|---|---|---|---|---|
+| Analyze receipt v4 (nightly) | `l9.core-analyze-receipt/v4` (`tools/analyze_receipt.py:82`); sessions `l9.analyze-pytest-session/v1` and `/v2` | `nightly-full-suite.yml:340-351`, step `receipt_upload`, one per leg | `l9-core-analyze-receipt-<run_id>-<attempt>-nightly-full-suite-<owner>-<name>` | 90 days | `l9-core-analyze-receipt.json` (verdict, completeness, obligations, tested and requested revision, per-phase status and counts), `phases.json`, `pytest-sessions-test.jsonl`, `test-scope.json`. Example: run 49263986485, Cursor-Governance id 16742206703 |
+| Analyze receipt v4 (pull request, push, canary) | same | `org-ci.yml:3437-3449` and `promotion-canary.yml:3748` | `l9-core-analyze-receipt-<run_id>-<attempt>-<matrix_id>` | 90 days | same files, per consumer PR or push run |
+| Full-suite shadow evaluation | `l9.core-nightly-shadow/v1` (`tools/nightly_shadow.py:100`) | `nightly-full-suite.yml:477-484` | `l9-full-suite-shadow-<run_id>-<attempt>` | 30 days | `shadow.json` (join of the run's receipts), per-subject `subject.json`, `tests.json`, `decision.json` |
+| Sink shadow plan and join | `l9.core-nightly-shadow/v1` | `nightly-sink.yml:2669-2676` | `l9-nightly-shadow-<run_id>-<attempt>` | 30 days | as above for the sink; example: run 49248398464, id 16733057819 (expires 2027-01-13) |
+| Sink analysis artifact set | Semgrep raw SARIF, the SDK finding bundle, artifact index (`artifacts/metadata/<matrix>/artifact-index.json`) | `nightly-sink.yml:599-610`, step `upload`, one per leg | `l9-semgrep-<matrix_id>-<run_id>-<attempt>` (`nightly-sink.yml:239`) | 14 days (`INPUT_RETENTION` default 14, `nightly-sink.yml:113,167`) | raw report, canonical bundle, metadata |
+| Sink instance bundles | SDK instance bundle | `nightly-sink.yml:619-627` | `l9-instance-bundles-<matrix_id>-<attempt>` | 14 days | per planned instance, including consumer rulepacks |
+| Sink Assurance observations (shadow) | Assurance observation records | `nightly-sink.yml:805-812` | `l9-assurance-observations-shadow-<matrix_id>-<attempt>` | 14 days | per leg; example expiry 2026-12-28 for run 49248398464 |
+| Bandit per repository | Bandit JSON | `nightly-sink.yml:2479-2484` | `bandit-<slug>` | 30 days | per leg |
+| Release evidence | canonical release evidence (`tools/l9_release`: `l9.release/v1`, `l9.release-build/v1`, `l9.release-identity/v1`) | `.github/actions/container-release/action.yml:214-219` (consumer release runs) | `steps.evidence.outputs.artifact-name`, exported as output `release-evidence-artifact` | 90 days | in the consumer's run, not Core's |
+| Control-plane attestation | attestation record | `control-plane-attestation.yml:137-142` | `control-plane-attestation` | 30 days | — |
+
+Outcomes with no artifact (named so a producer does not look for one):
+
+- Phase durations: printed as `phase <name> took <s> s` in the job log and
+  the step summary (`run.py:814-853`). The receipt's `phases` carry status
+  and counts but no duration. A producer reads the job log, or the Jobs API
+  `started_at`/`completed_at` for whole-job time.
+- Failure and incomplete records: in the receipt (`verdict.result`, for
+  example `incomplete` with `completeness.reason`), and for failed scheduled
+  runs, `core-nightly-feedback.yml` hands the failure to
+  `l9-ci-debt-resolver/.github/workflows/resolver-feedback.yml@af24165e`
+  (events, no artifact).
+- Convergence: `binding-converge.yml` writes `tools.l9_bindings` output to
+  the step summary only (`:226`).
+- Shadow mismatch count: `shadow-mismatch.yml` (every 6 h) keeps a rolling
+  issue in l9-ci-core (`tools/shadow_mismatch.py`, snapshot schema
+  `l9.shadow-mismatch-snapshot/v4`).
+
+No briefing system was built.
+
 ## Acceptance ledger
 
 Row fields follow the pack's `report_row_fields`. `NOT_RUN` marks a negative
