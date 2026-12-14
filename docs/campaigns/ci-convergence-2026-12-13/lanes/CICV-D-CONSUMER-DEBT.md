@@ -130,6 +130,38 @@ widened the rule in place. Hits are not proven defects. The SDK rule declares
 | l9-constellation-ingest | 6 (issue #9) | leased | Triage with behavior tests |
 | l9-node-template | 5 | leased | Triage with behavior tests |
 
+### Findings resolved or classified
+
+Cursor-Governance hits are the sink's own `results.sarif` (274
+`L9-PYTHON-BROAD-EXCEPT`). An AST pass at main `99a79193` over the hit files
+found 33 handlers whose body only passes, continues or returns a constant.
+
+| Identity | Revision, path:line | Control flow | Classification | Disposition |
+|---|---|---|---|---|
+| CG-D1-01 | CG `99a79193`, `environment/agents/generated-data/ingress/ingest.py:183` | outbox drain after ingest: `except Exception: pass` | genuine defect (silent loss) | Logged with traceback; result stands. Cursor-Governance#2127 |
+| CG-D1-02 | CG `99a79193`, `environment/agents/generated-data/orchestration/delivery_worker.py:541` | pre-drain in `run_batch`: `pass` | genuine defect (silent loss) | Logged with traceback; batch runs. #2127 |
+| CG-D1-03 | CG `99a79193`, `tools/l9_agent_ui_control/runner.py:77` | Slack notify: `pass` | genuine defect (silent loss) | ImportError is a quiet no-op; other faults logged. #2127 |
+| CG-D1-04 | CG `99a79193`, `.../pec/controller.py:1478` | waiver check: error means not waived | legitimate boundary (fail closed) | none |
+| CG-D1-05 | CG `99a79193`, `tools/l9_agent_ui_control/executor.py:193` | selector probe: error means absent | legitimate boundary (documented) | none |
+| CG-D1-06 | CG `99a79193`, `ops/scripts/tool_pattern_extractor.py:169` | analysis tool skips an unreadable row | low impact | residual, CG owner |
+| CG-D1-07 | CG `99a79193`, `ops/autonomy/session_role.py:150` | role-probe fault means not a child | fail-open for child restrictions by design | CTO finding; not changed |
+| CG-D1-08..34 | gates, merge policy, role probes, hooks | each converts a fault to a denial, a finding or a documented fail-open hook contract | legitimate boundaries | none |
+| ING-D1-01..02 | ingest `eb900366`, `pipeline.py:56,65` | per-file fault counted as `skipped`, no log, run reports success | genuine defect (silent loss, false success) | `stats["errors"]` + warning; others propagate. Branch `agent/cicv-d/ingest-broad-except` (CICV-D1-ING-1) |
+| ING-D1-03 | ingest `eb900366`, `cache/semantic_cache.py:39` | best-effort cache write: `pass` | legitimate boundary, silent | logged with traceback (same branch) |
+| ING-D1-04 | ingest `eb900366`, `enumerate/factory.py:34` | git probe | over-broad fallback | narrowed to `OSError`, `CalledProcessError` |
+| ING-D1-05..06 | ingest `eb900366`, `chunk/data_chunker.py:23,39` | JSON/YAML parse fallback | over-broad fallback | narrowed to the parser's documented errors |
+
+Regression proof: Cursor-Governance#2127, 3 of 5 new tests fail on the old
+handlers. Ingest branch: 6 of 12 fail. Successor scan: pending the next sink
+night after merge. Residual Cursor-Governance hits: 274 minus 3 fixed; the
+classified boundaries remain hits by design.
+
+Other finding: `environment/agents/generated-data/tests/test_ingest_memory_candidate.py`
+asserts the superseded per-repository namespace `cursor-governance` (the
+resolver returns `quantum-l9`, MEMORY_ORG_NAMESPACE_V1). Two tests fail at
+main. The file is pinned on the no-PR baseline and not run nightly. Owner:
+Cursor-Governance memory.
+
 Each finding row records: stable identity, repository, revision/path/line,
 actual control flow, expected failure semantics, classification (genuine
 defect, legitimate boundary, detector false positive, already fixed,
@@ -154,5 +186,6 @@ control that was not executed.
 | D2-NT | l9-node-template | BLOCKED | `5c2d93ae9273` | `3c4e5dd0b4cf` | l9-node-template#78; Analyze and sha-pins red | contract validate PASS; five phases exit 0; 144 tests | missing leaf, facade drift and 600 s budget each refused | — | — | CTO: CICV-D2-NT-1 | `make check-rules`: 4 stale rendered rules (never gated) |
 | D2-QWC | Quantum-Website-Cursor | BLOCKED | `2ca0a961e0c1` | — | — | no test files in frontend or backend | NOT_RUN | — | — | CTO / lane A: CICV-D2-QWC-1 | enrollment or a real suite |
 | D2-WB | Website-Bot | BLOCKED | `41f2573bfff2` | branch head `ababa75` (unpublished) | — | 60 pass, 0 fail over the six affected files; tsc 0 errors; Biome clean | env leak fails WB-5b; loosened SAFE_CSS_VALUE fails theme; unretired census deletion fails C11-L0-7 | — | — | CTO: CICV-D2-WB-1 | 18 TODO-marked open findings remain the C11 campaign's |
-| D1 | lane D | planned | — | — | — | worklist above | NOT_RUN | — | — | — | per-finding rows to follow |
+| D1-CG | Cursor-Governance | FIXED_AND_QUALIFIED pending CI | `99a79193` | Cursor-Governance#2127 | #2127 | 5 behaviour tests; coverage gates PASS | 3 of 5 fail on the old handlers | pending sink | — | — | CG-D1-06, CG-D1-07, stale namespace test |
+| D1-ING | l9-constellation-ingest | BLOCKED | `eb900366` | branch `agent/cicv-d/ingest-broad-except` | — | 12 behaviour tests; suite 19 passed; ruff and mypy clean | 6 of 12 fail on the old handlers | — | — | CTO: CICV-D1-ING-1 (overlap #7) | — |
 | D3 | lane D | unmeasured | — | — | — | — | NOT_RUN | — | unmeasured | — | needs a comparable post-fix run |
