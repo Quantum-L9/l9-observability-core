@@ -1,42 +1,37 @@
-# Quantum-L9 Python Repository
+# l9-observability-core
 
-> Baseline repository chassis for Quantum-L9 projects that are not Constellation
-> nodes or `constellation_*` dependency packages.
+> Backend-neutral observability contract library for Quantum-L9: frozen event
+> models for seven observation families, v1 JSON Schemas, deterministic
+> canonical JSON and SHA-256 digests, and side-effect-free cross-event
+> validators. It owns the constellation failure vocabulary (`FailureClass`).
+> It is not a service, collector, exporter, tracing backend or CI owner, and it
+> holds no control authority.
 
 ## Authority
 
-- [AGENTS.md](AGENTS.md): cross-agent repository operating law
-- [CLAUDE.md](CLAUDE.md): Claude-specific overlay; never replaces AGENTS.md
-- [.l9/architecture.yaml](.l9/architecture.yaml): authoritative product boundary
-- [.l9/ownership.yaml](.l9/ownership.yaml): ownership and sibling boundaries
-- [.l9/org-birth-profile.yaml](.l9/org-birth-profile.yaml): organization capability class
+- [AGENTS.md](AGENTS.md): operating instructions and authority boundaries
+- [ARCHITECTURE.md](ARCHITECTURE.md): root index into the architecture authorities
+- [INVARIANTS.md](INVARIANTS.md): invariants, enforcement and intentional exclusions
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): product architecture and domain boundaries
+- [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md): versioning and compatibility policy
+- [schemas/v1/](schemas/v1/): canonical wire contract
+- [.l9/architecture.yaml](.l9/architecture.yaml): machine-readable repository role
 - [.l9/repo-workflow.json](.l9/repo-workflow.json): repository execution contract
-- [ARCHITECTURE.md](ARCHITECTURE.md): architecture narrative
 
-## Bootstrap and validation
+## Contracts
+
+- [docs/EVENT_CATALOG.md](docs/EVENT_CATALOG.md): the seven event families
+- [docs/adr/ADR-0001-failure-class-vocabulary-owner.md](docs/adr/ADR-0001-failure-class-vocabulary-owner.md):
+  `FailureClass` as the constellation failure vocabulary, and the
+  `l9.observability.failure-class-mapping.v1` declaration producers conform to
+- [docs/consumption-status-v0.1.md](docs/consumption-status-v0.1.md): who consumes
+  this library today (no runtime consumer)
+
+## Validation
 
 ```bash
-./bootstrap.sh
 make verify
-make pr-check
-pre-commit run --all-files
 ```
 
-## Security and review surfaces
-
-- [.pre-commit-config.yaml](.pre-commit-config.yaml): local mechanical checks
-- [.semgrep/semgrep-rules.yaml](.semgrep/semgrep-rules.yaml): high-signal repo-local Semgrep rules
-- [.gitleaks.toml](.gitleaks.toml): thin extension of the Gitleaks default rule set
-- [.coderabbit.yaml](.coderabbit.yaml): L9-aware PR review instructions
-
-CI execution and organization targeting remain centrally owned. Do not add a
-repository-local workflow caller to compensate for a central CI gap.
-
-## Birth and product boundaries
-
-- [docs/ops/REPO_BIRTH.md](docs/ops/REPO_BIRTH.md): one-command birth contract
-- [scripts/birth-runner/payload-ownership.yaml](scripts/birth-runner/payload-ownership.yaml): authoritative-vs-additive payload ownership
-
-Use `Quantum-L9/L9-Node-Template` for Constellation nodes and
-`Quantum-L9/Constellation.PackageTemplate` for `constellation_*` dependency
-packages. Do not vendor or fork centrally owned CI or governance implementation.
+CI execution and organization targeting remain centrally owned by
+`Quantum-L9/l9-ci-core`. Do not add a repository-local workflow caller.

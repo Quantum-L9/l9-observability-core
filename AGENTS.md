@@ -70,7 +70,7 @@ Ground truth for this section is the current `Makefile` and `pyproject.toml`.
 | Agent-facing metadata | `plugin-config.yaml` and `.cursor/rules/*.mdc` are derived, not authored: identity comes from `.l9/architecture.yaml`, and an entrypoint or capability survives only while the tree proves it. Run `make reconcile-config` then `make render-rules`; never hand-edit the generated `.mdc`. |
 | Deterministic subset | `make test`, `make schema-check`, and `make compile-check` remain independently runnable when optional static-analysis tools are unavailable. |
 
-Current repository inventory contains 14 canonical JSON Schemas, 19 `test_*.py` test modules,
+Current repository inventory contains 15 canonical JSON Schemas, 20 `test_*.py` test modules,
 and 8 cross-consumer JSON fixtures. Refresh these counts from the tree before changing this
 section; never preserve stale numbers merely because they were previously documented.
 

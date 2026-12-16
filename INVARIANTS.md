@@ -83,7 +83,7 @@ repository because those surfaces are absent. Do not invent a false-positive cat
 
 - canonical JSON Schemas: **14**
 - Python source modules under `src/l9_observability_core/`: **23**
-- `test_*.py` modules: **19**
+- `test_*.py` modules: **20**
 - cross-consumer JSON fixtures: **8**
 - repository-local workflow files: **0**
 - pre-commit hooks: **0**
