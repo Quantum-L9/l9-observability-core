@@ -19,9 +19,10 @@ Owning the decision to retry is not, and no callable here implies otherwise.
 
 ## Consumption status: unconsumed
 
-**No repository in the L9 CI debt constellation consumes this library in
-v0.1.** It has no workflows and no consumers. It is available and optional, not
-wired.
+**No repository in the L9 CI debt constellation imports this library in
+v0.1.** It has no runtime consumers. Its own CI is `.github/workflows/ci.yml`
+and `deep-plan.yml` (the make-v2 phases Core dispatches); those run this
+repository's checks and wire nothing into another component.
 
 This is stated plainly because the alternative — a clean, well-specified
 contract library sitting in an architecture diagram — reads as an active
@@ -40,13 +41,18 @@ Two facts follow, and neither is a criticism of this repository:
   active precisely because nothing routes failures between these components —
   it becomes a real divergence the moment they connect.
 
-## If this library is adopted
+## Failure vocabulary: decided
 
-The natural first step is the failure vocabulary. This repository is the sensible
-owner: it already holds the event contracts and, by construction, no control
-authority — so naming it the vocabulary owner does not concentrate decision-making
-anywhere. Adoption would mean the other components declare an explicit mapping
-into `FailureClass`, rather than each keeping a private taxonomy.
+The failure-vocabulary decision deferred here is taken in
+[ADR-0001](adr/ADR-0001-failure-class-vocabulary-owner.md): `FailureClass` is the
+constellation failure vocabulary. Producers keep their private taxonomies and
+declare an explicit, total mapping into it as an
+`l9.observability.failure-class-mapping.v1` document
+(`schemas/v1/failure-class-mapping.schema.json`), validated against vendored,
+digest-pinned copies of this repository's schemas. The SDK
+(`ProviderFailureType`) and the debt resolver (classification categories) are
+the first conforming producers.
 
-That is a v0.1+ decision. Nothing in this repository should be changed to
-anticipate it.
+Declaring a mapping is not consumption of this package and wires no runtime
+path: nothing here routes, classifies or decides, and the boundary test above
+still holds.
