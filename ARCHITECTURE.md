@@ -50,7 +50,7 @@ docs/                          semantic law, compatibility, integration, and non
 .l9/                           machine-readable repository role, ownership, and provenance
 ```
 
-Current repository inventory: 14 canonical JSON Schemas, 23 Python source modules, 19
+Current repository inventory: 15 canonical JSON Schemas, 23 Python source modules, 20
 `test_*.py` test modules, and 8 cross-consumer JSON fixtures.
 
 ## Verification architecture
