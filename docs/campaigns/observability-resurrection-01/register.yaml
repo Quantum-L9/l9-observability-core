@@ -1,0 +1,143 @@
+# L9-OBSERVABILITY-RESURRECTION-01: what was reused, built, proved and left open.
+# Live state is Command Center's `infra.observability`, never this file.
+# claim levels: source = read in code; test = a test or a local run proved it; runtime = seen in production
+schema: l9.findings-inventory.v1
+campaign: L9-OBSERVABILITY-RESURRECTION-01
+as_of: '2026-12-26'
+ownership:
+- {concern: 'collector, Prometheus, Tempo: configuration, limits, alert rules', owner: l9-command-center, where: 'ops/telemetry, .l9/deployment.yaml'}
+- {concern: 'installation, network alias, telemetry variables of every release', owner: l9-deploy, where: 'src/l9_deploy/execution/compose.py, ADR 0029, 0030'}
+- {concern: 'instrumentation of Gate and every node', owner: Gate_SDK, where: 'src/constellation_node_sdk/telemetry.py, the telemetry extra'}
+- {concern: 'the canonical event', owner: l9-observability-core, where: 'schemas/v1'}
+- {concern: 'one observation per deployment', owner: l9-deploy, where: 'src/l9_deploy/evidence/observation.py, ADR 0032'}
+- {concern: 'health states and what an agent reads', owner: l9-command-center, where: 'telemetry_source.py, trace_source.py, MCP command_center_read'}
+reuse:
+- {asset: 'l9-repo-template observability/ (collector, Prometheus)', disposition: 'reused in l9-command-center ops/telemetry, hardened'}
+- {asset: 'l9-deploy host prerequisites (ADR 0014, 0017)', disposition: 'reused; memory limit and one network alias added'}
+- {asset: 'EIE OTLP exporters', disposition: 'reused; EIE 3.2.0 sends HTTP to the declared address'}
+- {asset: 'Gate and node /metrics', disposition: 'reused; scraped as they are'}
+- {asset: 'FastAPI 0.162+ native request span', disposition: 'reused; the SDK adds its facts to it'}
+- {asset: 'l9-observability-core 1.0.0', disposition: 'reused unchanged'}
+- {asset: 'Command Center snapshot, UI, MCP and brief', disposition: 'reused; no second dashboard'}
+- {asset: 'retired SQLite telemetry backend', disposition: 'left retired'}
+- {asset: 'l9-node-template', disposition: 'left alone; superseded by l9-repo-template'}
+- {asset: Grafana, disposition: 'deferred; see OR-12'}
+findings:
+- id: OR-01
+  work_package: WP1
+  title: One collector, Prometheus and Tempo run on C2
+  status: done
+  claim: runtime
+  owner: l9-command-center
+  changes: ['https://github.com/Quantum-L9/l9-deploy/pull/229', 'https://github.com/Quantum-L9/l9-command-center/pull/11']
+  evidence:
+  - 'before: production EIE failed every export because otel-collector did not resolve, l9-deploy run 51675299783'
+  - 'after: all three containers up 18 hours or more, l9-deploy run 52019973429'
+  security: digest-pinned images, no published port, no Docker socket, limits 256/512/512 MiB, attribute allow-list and redaction
+- id: OR-02
+  work_package: WP3
+  title: Gate, State, CEG and EIE are observed in production
+  status: done
+  claim: runtime
+  owner: l9-command-center
+  evidence:
+  - 'Command Center snapshot sha256:f14d01a9dc884b2d8f9073011115a8c12fe7314e152c1e7644af3aa0f1c2349f, 2026-12-26 5:32 PM EST: 7 of 12 healthy, 3,107 spans received and 239 kept in the hour'
+  limitation: this is metrics; for traces see OR-04
+- id: OR-03
+  work_package: WP2
+  title: One instrumentation, installed by extra and configured by the deployment
+  status: released
+  claim: test
+  owner: Gate_SDK
+  changes: ['https://github.com/Quantum-L9/Gate_SDK/pull/116', 'https://github.com/Quantum-L9/Gate_SDK/pull/121', 'https://github.com/Quantum-L9/Gate_SDK/pull/122']
+  evidence: ['constellation-node-sdk 1.4.0 is on PyPI, release run 52017385454']
+  next: release 1.4.1 with 121 and 122 (OR-05)
+- id: OR-04
+  work_package: WP6
+  title: One trace from Gate to a worker
+  status: merged, not deployed
+  claim: test
+  owner: Constellation.Gate
+  changes: ['https://github.com/Quantum-L9/Constellation.Gate/pull/183']
+  evidence: ['two real containers made one trace with correct parents, local run']
+  depends_on: [OR-05]
+  limitation: 'the deployed Gate 1.4.0 marks its requests as not sampled, so workers record none of them today'
+  next: deploy Gate, then the workers, then read a real trace
+- id: OR-05
+  work_package: WP2
+  title: With FastAPI 0.162 or later, SDK 1.4.0 puts an execution's facts on a span the collector drops
+  status: fixed, not released
+  claim: test
+  owner: Gate_SDK
+  changes: ['https://github.com/Quantum-L9/Gate_SDK/pull/122']
+  evidence: ['one test fails on 1.4.0 with FastAPI 0.168.5 and passes on 0.141.1, 0.162.0 and 0.168.5']
+  operator_decision: approve Gate_SDK release 1.4.1
+  next: CEG takes the telemetry extra and EIE the new version once v1 moves; State names the version and regenerates its image
+- id: OR-06
+  work_package: WP4
+  title: Each deployment is one canonical observation, kept by a second system
+  status: merged, not deployed
+  claim: test
+  adoption_state: HANDOFF_ACTIVE
+  owner: l9-deploy
+  changes: ['https://github.com/Quantum-L9/l9-deploy/pull/236', 'https://github.com/Quantum-L9/l9-command-center/pull/19']
+  evidence: ['both sides ran on two real production receipts; digests agreed']
+  next: 'DURABLE_CONSUMPTION_PROVED needs the next deployment''s observation.json shown by a Command Center release that carries pull request 19'
+- id: OR-07
+  work_package: WP5
+  title: One observation is read by several consumers
+  status: partial
+  claim: runtime
+  owner: l9-command-center
+  consumers:
+  - {consumer: 'Command Center health and next actions', state: runtime}
+  - {consumer: 'agents, through MCP command_center_read', state: runtime}
+  - {consumer: 'Cursor-Governance: /lcto, l9-incident-response, l9-release-publication', state: source}
+  - {consumer: 'morning brief, from the same snapshot', state: source}
+  - {consumer: 'CI learning loop', state: 'none; it learns only from CI results, by operator rule of 2026-12-21'}
+  - {consumer: Memory, state: none}
+  - {consumer: L9-Ops-MCP, state: unknown}
+- id: OR-08
+  work_package: WP1
+  title: Gate's metrics were readable by anyone
+  status: merged, not deployed
+  claim: test
+  owner: l9-deploy
+  changes: ['https://github.com/Quantum-L9/l9-deploy/pull/235']
+  evidence: ['before: public /metrics answered 200', 'after: a real Caddy answered 404 to seven spellings of the path, local run']
+  operator_decision: approve a Gate deployment to C2; a site changes with its service's next deployment
+- id: OR-09
+  work_package: WP1
+  title: An outage of galaxy.ansible.com stopped every deployment
+  status: done
+  claim: runtime
+  owner: l9-deploy
+  changes: ['https://github.com/Quantum-L9/l9-deploy/pull/237']
+  evidence: ['failed: runs 51607580048 and 52019014796', 'passed while Galaxy still answered 503: run 52019973429']
+- id: OR-10
+  work_package: WP8
+  title: State answers failed to almost half of its requests
+  status: open
+  claim: runtime
+  owner: l9-state
+  evidence: ['snapshot of OR-02: 324 of 707 requests in the hour; Gate counts them all as state.get']
+  inference: most are reads of a record that does not exist, which State also answers as failed; not proven
+  next: SDK 1.4.1 puts the node's own reason on the span; then separate a missing record from a failure
+- id: OR-11
+  work_package: WP7
+  title: Coverage of every repository
+  status: see adoption.yaml
+  owner: each repository
+- id: OR-12
+  work_package: WP1
+  title: Grafana
+  status: deferred
+  owner: operator
+  reason: it needs a public address and a login, and Command Center already answers the questions asked so far
+- id: OR-13
+  work_package: WP6
+  title: A node's own call to Gate starts a second trace
+  status: accepted
+  claim: source
+  owner: Constellation.Gate
+  reason: Gate never continues a caller's trace; the two share l9.correlation_id

@@ -1,0 +1,31 @@
+# Every active Quantum-L9 repository, by what it needs to be observed. As of 2026-12-26.
+# A new service needs nothing here: l9-deploy gives each release its identity and the collector's
+# address, and Command Center lists a deployed service that sends nothing as uninstrumented.
+schema: l9.observability-adoption.v1
+as_of: '2026-12-26'
+# Gate 1.4.0 marks every request it sends as not sampled, so a worker records none of them until the
+# Gate that carries its pull request 183 is deployed.
+services:
+- {repository: Constellation.Gate, host: C2, metrics: runtime, traces: 'merged, not deployed', needs: a deployment}
+- {repository: l9-state, host: C2, metrics: runtime, traces: 'not for requests from Gate', node_facts: none, needs: 'constellation-node-sdk[telemetry]==1.4.1 and a regenerated node image'}
+- {repository: Cognitive.Engine.Graphs, host: C2, metrics: runtime, traces: 'not for requests from Gate', node_facts: none, needs: 'constellation-node-sdk[telemetry] at 1.4.1'}
+- {repository: Enrichment.Inference.Engine, host: C2, metrics: runtime, traces: 'not for requests from Gate', node_facts: none, needs: 'constellation-node-sdk 1.4.1; it already installs OpenTelemetry'}
+- {repository: l9-command-center, host: C2, metrics: 'its collector stack only', traces: none, needs: 'the SDK''s execution_span in its standard-library server'}
+- {repository: Cursor-Governance, host: C2, metrics: none, traces: none, needs: 'the SDK''s telemetry extra in its service image'}
+- {repository: l9-feedback-gateway, host: C2, metrics: none, traces: none, needs: 'the SDK''s telemetry extra; it is a plain ASGI service'}
+- {repository: SEO-Bot, host: C2, metrics: none, traces: none, needs: 'a successful deployment first (run 51731254162 failed); it is Node.js, which the SDK does not cover'}
+- {repository: l9-graphiti-memory, host: C1, metrics: none, traces: none, needs: 'a private route from C1 to the collector on C2; none exists'}
+- {repository: l9-cognitive-runtime, host: 'none live', metrics: none, traces: none, needs: nothing until it is deployed}
+platform:
+- {repository: Gate_SDK, role: the instrumentation}
+- {repository: l9-deploy, role: 'installs the stack, configures every release, emits deployment observations'}
+- {repository: l9-observability-core, role: the event contract}
+- {repository: l9-repo-template, role: 'births repositories; needs no telemetry code, because identity comes from the deployment'}
+- {repository: l9-semantic-compiler-engine, role: 'compiles node images; it already resolves the extra from the product''s lock'}
+not_a_service:
+  reason: they run in CI, on a workstation or on another vendor's host, and hold no route to the collector; CI health is Command Center's health.workflows
+  repositories: [.github, l9-assurance, l9-ci-core, l9-ci-debt-intelligence, l9-ci-debt-lsp, l9-ci-debt-resolver, l9-ci-sdk, l9-conformance, l9-constellation-ingest, l9-constellation-topology, l9-harness, l9-meta-injector, l9-pr-repair, l9-dependency-template, infisical-config]
+not_assessed:
+  reason: not read in this campaign
+  repositories: [L9-Ops-MCP, LLM-Router, Website-Bot, SplitWisely.ai, Mack-5.0, IdeaOS, l9-goose, quantum-dashboard, Quantum-Website-Cursor, safehavenrr-site, SustainabilitySolutions1, l9-wip]
+superseded: [l9-node-template, L9_Original_Repo, golden-repo]
