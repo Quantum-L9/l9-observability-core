@@ -1,5 +1,11 @@
 # Consumption status in constellation v0.1
 
+> **2026-12-26: superseded for release 1.0.0.** The library now has two consumers. l9-deploy makes one
+> `OutcomeEvent` for each deployment (its ADR 0032), and l9-command-center parses it, checks its digest and
+> keeps it. Both are merged; the first production deployment that carries them has not run. See the
+> [campaign register](campaigns/observability-resurrection-01/register.yaml), OR-06. The text below is the
+> state of v0.1.
+
 ## What this library owns
 
 `l9-observability-core` owns observation and event contracts, canonical
