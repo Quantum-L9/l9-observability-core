@@ -11,7 +11,7 @@ One telemetry stack, one instrumentation and one configuration point for every Q
 |---|---|
 | A. First activation | Reached in production: real metrics from Gate, State, CEG and EIE |
 | B. Shared org capability | Built and released; Gate, CEG, EIE and State still need deployments that carry it |
-| C. Shared operational intelligence | Partial: Command Center, agents and Cursor-Governance read one snapshot; the deployment observation has not yet crossed in production |
+| C. Shared operational intelligence | Partial: Command Center, agents and Cursor-Governance read one snapshot; every deployment since 2026-12-26 stores its observation, and the released Command Center cannot read it yet (OR-06) |
 
 ## Runbook
 

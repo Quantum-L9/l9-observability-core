@@ -13,7 +13,7 @@ services:
 - {repository: l9-command-center, host: C2, metrics: 'its collector stack only', traces: none, needs: 'the SDK''s execution_span in its standard-library server'}
 - {repository: Cursor-Governance, host: C2, metrics: none, traces: none, needs: 'the SDK''s telemetry extra in its service image'}
 - {repository: l9-feedback-gateway, host: C2, metrics: none, traces: none, needs: 'the SDK''s telemetry extra; it is a plain ASGI service'}
-- {repository: SEO-Bot, host: C2, metrics: none, traces: none, needs: 'a successful deployment first (run 51731254162 failed); it is Node.js, which the SDK does not cover'}
+- {repository: SEO-Bot, host: C2, metrics: none, traces: none, needs: 'instrumentation: it is Node.js, which the SDK does not cover; 2.2.0 was deployed on 2026-12-29 (run 52586208992)'}
 - {repository: l9-graphiti-memory, host: C1, metrics: none, traces: none, needs: 'a private route from C1 to the collector on C2; none exists'}
 - {repository: l9-cognitive-runtime, host: 'none live', metrics: none, traces: none, needs: nothing until it is deployed}
 platform:
