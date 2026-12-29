@@ -73,10 +73,13 @@ f4906de176b52d2b83602f377ea036e7d76cc663c4085cf0579d0ccf8c252a6c  docs/adr/ADR-0
 8657ca63253b85169ec595d6d85234753d01acff023d362234b2c080b2da618f  docs/campaigns/ci-convergence-2026-12-13/lanes/CICV-D-CONSUMER-DEBT.md
 f7ba123a6bc125558b8e2390d294e0ff2b597131a720051be8375f72db0266b5  docs/campaigns/cic-convergence-12-10/L17-OBS.md
 5a158afa0a63040d0a02dcf60438bcd0d75fea66275a336d6fdb04597875967a  docs/campaigns/cic-convergence-12-10/L23-OBS-MANIFEST.md
+7e8c6b6a7bade3af1c1bbcd9b4a90ad34c537b633e44a5b8f8da59d08e8a3bd9  docs/campaigns/observability-resurrection-01/README.md
+773a3cbc2057da1b11d0ff947c827ab8636767d1a2a5b12883a924f6f94b8311  docs/campaigns/observability-resurrection-01/adoption.yaml
+da1ae0a7eb09cc32ba9dd6c34fdfdc38ef2335080d8377cbd60b84a5a0ee1fd4  docs/campaigns/observability-resurrection-01/register.yaml
 9f9e0d5cd9c7425f3b499f5fe86c1a20b3ae95be77acc7cdd5e37c9d0083cfaf  docs/campaigns/rem-ci-meta-topo/lanes/ENROLL-5-l9-observability-core.md
 573cc4cf8eeb4db4e429e9a77b6392bc11de417d8393ceca44d6f18ea5b8d991  docs/campaigns/rem-ci-meta-topo/lanes/R-HOBS-F1.md
 67a7393dd80fd23c293ae976c782b543e5ac59a526ec4743b0e891b316608ab0  docs/campaigns/rem-ci-meta-topo/lanes/R-HOBS-F2.md
-4e4a613f8c0268239ac15a2aa93dff9094e5e51d7a849ca5b86d2e48fa1f48e9  docs/consumption-status-v0.1.md
+d01c014cfc1cdbcfda496fbe22a2b8f25fea958887077fedbdd0f68faec73a63  docs/consumption-status-v0.1.md
 86248284232f72b6a8fe705b4e68464364e61d94b4b00066cebcf9d55b633fdc  docs/ops/REPO_BIRTH.md
 e3a0d95f305e069fd381976c8ce08d25a185371b38a1970ad413dda5021b352a  docs/ops/SECRET_ROTATION_CHECKLIST.md
 d42ca0fe45f9b46ecf217a6761be2cea34dbdd7da2d6385608628cdf7d43b311  docs/repository-execution-runtime.md
