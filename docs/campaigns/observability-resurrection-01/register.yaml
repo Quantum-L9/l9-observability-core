@@ -76,13 +76,20 @@ findings:
 - id: OR-06
   work_package: WP4
   title: Each deployment is one canonical observation, kept by a second system
-  status: merged, not deployed
+  status: the producer runs in production; the consumer is merged, not released
   claim: test
   adoption_state: HANDOFF_ACTIVE
+  observed_at: '2026-12-29'
   owner: l9-deploy
-  changes: ['https://github.com/Quantum-L9/l9-deploy/pull/236', 'https://github.com/Quantum-L9/l9-command-center/pull/19']
-  evidence: ['both sides ran on two real production receipts; digests agreed']
-  next: 'DURABLE_CONSUMPTION_PROVED needs the next deployment''s observation.json shown by a Command Center release that carries pull request 19'
+  changes: ['https://github.com/Quantum-L9/l9-deploy/pull/236', 'https://github.com/Quantum-L9/l9-command-center/pull/19', 'https://github.com/Quantum-L9/l9-command-center/pull/26']
+  evidence:
+  - 'both sides ran on two real production receipts; digests agreed'
+  - 'produced (runtime): all eight deployments since l9-deploy pull request 236 stored one, seven to production and one to staging; the first is run 52020836750 on 2026-12-26'
+  - 'witness: SEO-Bot 2.2.0 to C2, l9-deploy run 52586208992, 2026-12-29; receipt sha256:42c33249075ca6e5d0426649d1e9c1a49798520521a3217ad8092b2af3df1770, event deployment:b3150999-18d3-47d5-b196-b3841a3a5e6a, event digest sha256:72a794e0e3abd67d122226c6dc9979bd18af87076af2fc22031aa78efd8b82cc'
+  - 'where it stops: live Command Center 0.3.4 shows that run without its event (snapshot sha256:58b415e0d632daec870e1b14ba372980b11aba037307f18b70859a4a8a718378); 0.3.4 was released before pull request 19'
+  - 'found by it: Command Center would never have read again a run that 0.3.4 remembered; its pull request 26 does. That reader, run outside production on the real run, kept the same event and receipt digests, and still had them on a second pass without a download'
+  operator_decision: approve a Command Center release to C2 that carries its pull requests 19 and 26
+  next: 'DURABLE_CONSUMPTION_PROVED needs that release to show run 52586208992, or a later one, with its event digest; it needs no further deployment of another service'
 - id: OR-07
   work_package: WP5
   title: One observation is read by several consumers
