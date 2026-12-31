@@ -3,7 +3,7 @@
 # claim levels: source = read in code; test = a test or a local run proved it; runtime = seen in production
 schema: l9.findings-inventory.v1
 campaign: L9-OBSERVABILITY-RESURRECTION-01
-as_of: '2026-12-26'
+as_of: '2026-12-31'
 ownership:
 - {concern: 'collector, Prometheus, Tempo: configuration, limits, alert rules', owner: l9-command-center, where: 'ops/telemetry, .l9/deployment.yaml'}
 - {concern: 'installation, network alias, telemetry variables of every release', owner: l9-deploy, where: 'src/l9_deploy/execution/compose.py, ADR 0029, 0030'}
@@ -49,34 +49,34 @@ findings:
   status: released
   claim: test
   owner: Gate_SDK
-  changes: ['https://github.com/Quantum-L9/Gate_SDK/pull/116', 'https://github.com/Quantum-L9/Gate_SDK/pull/121', 'https://github.com/Quantum-L9/Gate_SDK/pull/122']
-  evidence: ['constellation-node-sdk 1.4.0 is on PyPI, release run 52017385454']
-  next: release 1.4.1 with 121 and 122 (OR-05)
+  changes: ['https://github.com/Quantum-L9/Gate_SDK/pull/116', 'https://github.com/Quantum-L9/Gate_SDK/pull/121', 'https://github.com/Quantum-L9/Gate_SDK/pull/122', 'https://github.com/Quantum-L9/Gate_SDK/pull/127']
+  evidence: ['constellation-node-sdk 1.4.0 is on PyPI, release run 52017385454', 'superseded by 1.4.1 (OR-05): release run 53042398634, all 8 gates green; v1 promoted to 8e48349c00ab77d503a5c043f1660d0554694102']
+  next: downstream [telemetry] adoption at 1.4.1 is coordinated per owner in adoption.yaml; see OR-11
 - id: OR-04
   work_package: WP6
   title: One trace from Gate to a worker
-  status: merged, not deployed
+  status: deployed (Gate v1.6.0); live trace read still owed
   claim: test
   owner: Constellation.Gate
   changes: ['https://github.com/Quantum-L9/Constellation.Gate/pull/183']
-  evidence: ['two real containers made one trace with correct parents, local run']
+  evidence: ['two real containers made one trace with correct parents, local run', 'Gate v1.6.0 deployed, l9-deploy run 52997309617 success 2026-12-31; pins constellation-node-sdk[telemetry] @v1, which promoted to 1.4.1 in release run 53042398634']
   depends_on: [OR-05]
-  limitation: 'the deployed Gate 1.4.0 marks its requests as not sampled, so workers record none of them today'
-  next: deploy Gate, then the workers, then read a real trace
+  limitation: 'a live Gate-to-worker trace has not been read back through an authenticated Command Center/Tempo read from the Manus surface; deployed is not claimed as operationally proven'
+  next: deploy workers on the corrected SDK, then read one real trace (coordination: Quantum-L9/Constellation.Gate#206)
 - id: OR-05
   work_package: WP2
   title: With FastAPI 0.162 or later, SDK 1.4.0 puts an execution's facts on a span the collector drops
-  status: fixed, not released
+  status: released
   claim: test
   owner: Gate_SDK
-  changes: ['https://github.com/Quantum-L9/Gate_SDK/pull/122']
-  evidence: ['one test fails on 1.4.0 with FastAPI 0.168.5 and passes on 0.141.1, 0.162.0 and 0.168.5']
-  operator_decision: approve Gate_SDK release 1.4.1
-  next: CEG takes the telemetry extra and EIE the new version once v1 moves; State names the version and regenerates its image
+  changes: ['https://github.com/Quantum-L9/Gate_SDK/pull/122', 'https://github.com/Quantum-L9/Gate_SDK/pull/127']
+  evidence: ['one test fails on 1.4.0 with FastAPI 0.168.5 and passes on 0.141.1, 0.162.0 and 0.168.5', '1.4.1 qualified locally (995 passed, strict mypy, dep-audit) and published: release run 53042398634 all 8 gates green, 2026-12-31; PyPI verified; v1==v1.4.1==8e48349c00ab77d503a5c043f1660d0554694102']
+  operator_decision: approve Gate_SDK release 1.4.1 (Founder, 2026-12-31; executed)
+  next: CEG takes the telemetry extra and EIE the new version on next builds via v1; State names 1.4.1[telemetry] and regenerates its image (coordination issues linked in adoption.yaml)
 - id: OR-06
   work_package: WP4
   title: Each deployment is one canonical observation, kept by a second system
-  status: the producer runs in production; the consumer is merged, not released
+  status: producer and consumer both released and deployed; durable-consumption live read still owed
   claim: test
   adoption_state: HANDOFF_ACTIVE
   observed_at: '2026-12-29'
@@ -88,8 +88,9 @@ findings:
   - 'witness: SEO-Bot 2.2.0 to C2, l9-deploy run 52586208992, 2026-12-29; receipt sha256:42c33249075ca6e5d0426649d1e9c1a49798520521a3217ad8092b2af3df1770, event deployment:b3150999-18d3-47d5-b196-b3841a3a5e6a, event digest sha256:72a794e0e3abd67d122226c6dc9979bd18af87076af2fc22031aa78efd8b82cc'
   - 'where it stops: live Command Center 0.3.4 shows that run without its event (snapshot sha256:58b415e0d632daec870e1b14ba372980b11aba037307f18b70859a4a8a718378); 0.3.4 was released before pull request 19'
   - 'found by it: Command Center would never have read again a run that 0.3.4 remembered; its pull request 26 does. That reader, run outside production on the real run, kept the same event and receipt digests, and still had them on a second pass without a download'
+  - '2026-12-31: Command Center 0.4.0 (dbb6091, carrying PR 19 faec944 + PR 26 7e964c9 + PR 10 aa648b9) deployed, l9-deploy run 52606072063 success; /health re-verified from the Manus surface returning version 0.4.0. The durable-consumption read of run 52586208992 through the deployed 0.4.0 is still owed: it needs an authenticated Command Center read, and no token is bound on the Manus surface. Deployed is not claimed as operationally proven.'
   operator_decision: approve a Command Center release to C2 that carries its pull requests 19 and 26
-  next: 'DURABLE_CONSUMPTION_PROVED needs that release to show run 52586208992, or a later one, with its event digest; it needs no further deployment of another service'
+  next: 'DURABLE_CONSUMPTION_PROVED needs an authenticated Command Center 0.4.0 read showing run 52586208992, or a later one, with its event digest; it needs no further deployment of another service'
 - id: OR-07
   work_package: WP5
   title: One observation is read by several consumers
@@ -129,12 +130,14 @@ findings:
   owner: l9-state
   evidence: ['snapshot of OR-02: 324 of 707 requests in the hour; Gate counts them all as state.get']
   inference: most are reads of a record that does not exist, which State also answers as failed; not proven
-  next: SDK 1.4.1 puts the node's own reason on the span; then separate a missing record from a failure
+  next: 'SDK 1.4.1 is released (OR-05) and Gate v1.6.0 carries PR #199 OBJECT_NOT_FOUND classification in source; the live not_found-vs-failed split still needs an authenticated metrics read and State on 1.4.1[telemetry] (coordination: Quantum-L9/l9-state#154, Quantum-L9/Constellation.Gate#206)'
 - id: OR-11
   work_package: WP7
   title: Coverage of every repository
-  status: see adoption.yaml
+  status: refreshed 2026-12-31; downstream adoption coordinated per owner
   owner: each repository
+  evidence: ['adoption.yaml refreshed to 2026-12-31 (PR #42) and updated for the 1.4.1 publication (PR #43)', 'coordination issues: l9-state#154, Cognitive.Engine.Graphs#947, Enrichment.Inference.Engine#672, Cursor-Governance#2508, l9-command-center#33, l9-graphiti-memory#453, l9-feedback-gateway#25, Constellation.Gate#206']
+  next: owners land [telemetry] at 1.4.1 in their own repos; this register records proof only after live reads
 - id: OR-12
   work_package: WP1
   title: Grafana
