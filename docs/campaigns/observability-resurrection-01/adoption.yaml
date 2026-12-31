@@ -1,31 +1,41 @@
-# Every active Quantum-L9 repository, by what it needs to be observed. As of 2026-12-26.
+# Every active Quantum-L9 repository, by what it needs to be observed. Refreshed 2026-12-31
+# by the Telemetry & Command Center CTO (Manus surface) from live GitHub manifests/releases.
+# Supersedes the 2026-12-26 adoption.yaml content; publish via l9-observability-core with owner review.
 # A new service needs nothing here: l9-deploy gives each release its identity and the collector's
 # address, and Command Center lists a deployed service that sends nothing as uninstrumented.
 schema: l9.observability-adoption.v1
-as_of: '2026-12-26'
-# Gate 1.4.0 marks every request it sends as not sampled, so a worker records none of them until the
-# Gate that carries its pull request 183 is deployed.
+as_of: '2026-12-31'
+# Live-trace proof still requires an authenticated Command Center/Tempo read; "observed" below
+# means deployed + sending per the campaign registers, not re-proven from this surface.
 services:
-- {repository: Constellation.Gate, host: C2, metrics: runtime, traces: 'merged, not deployed', needs: a deployment}
-- {repository: l9-state, host: C2, metrics: runtime, traces: 'not for requests from Gate', node_facts: none, needs: 'constellation-node-sdk[telemetry]==1.4.1 and a regenerated node image'}
-- {repository: Cognitive.Engine.Graphs, host: C2, metrics: runtime, traces: 'not for requests from Gate', node_facts: none, needs: 'constellation-node-sdk[telemetry] at 1.4.1'}
-- {repository: Enrichment.Inference.Engine, host: C2, metrics: runtime, traces: 'not for requests from Gate', node_facts: none, needs: 'constellation-node-sdk 1.4.1; it already installs OpenTelemetry'}
-- {repository: l9-command-center, host: C2, metrics: 'its collector stack only', traces: none, needs: 'the SDK''s execution_span in its standard-library server'}
-- {repository: Cursor-Governance, host: C2, metrics: none, traces: none, needs: 'the SDK''s telemetry extra in its service image'}
-- {repository: l9-feedback-gateway, host: C2, metrics: none, traces: none, needs: 'the SDK''s telemetry extra; it is a plain ASGI service'}
-- {repository: SEO-Bot, host: C2, metrics: none, traces: none, needs: 'instrumentation: it is Node.js, which the SDK does not cover; 2.2.0 was deployed on 2026-12-29 (run 52586208992)'}
-- {repository: l9-graphiti-memory, host: C1, metrics: none, traces: none, needs: 'a private route from C1 to the collector on C2; none exists'}
+- {repository: Constellation.Gate, host: C2, metrics: runtime, traces: 'deployed v1.6.0 (run 52997309617); pins constellation-node-sdk[telemetry] @v1', needs: 'read-only live verification: one Gate->worker trace + state.get not_found vs failed classification (Gate PR #199)'}
+- {repository: l9-state, host: C2, metrics: runtime, traces: 'not for requests from Gate', node_facts: none, needs: 'constellation-node-sdk[telemetry]==1.4.1 (currently ==1.4.0, no extra) and a regenerated node image; owner: l9-state'}
+- {repository: Cognitive.Engine.Graphs, host: C2, metrics: runtime, traces: 'not for requests from Gate', node_facts: none, needs: 'constellation-node-sdk[telemetry] via v1 at 1.4.1 (currently SDK via v1 tag, no extra in manifest); owner: CEG'}
+- {repository: Enrichment.Inference.Engine, host: C2, metrics: runtime, traces: 'live via own OTEL deps (3.2.0)', node_facts: none, needs: 'shared-SDK node-span integration at 1.4.1 (currently SDK via v1 + own opentelemetry deps); owner: EIE'}
+- {repository: l9-command-center, host: C2, metrics: 'its collector stack only', traces: none, needs: 'the SDK telemetry extra in its service image (currently constellation-node-sdk==1.4.0, no extra) + execution_span in its standard-library server where useful; owner: platform'}
+- {repository: Cursor-Governance, host: C2, metrics: none, traces: none, needs: 'the SDK telemetry extra in its service image (currently constellation-node-sdk==1.4.0, no extra); owner: Cursor-Governance'}
+- {repository: l9-feedback-gateway, host: C2, metrics: none, traces: none, needs: 'the SDK telemetry extra; it is a plain ASGI service and currently declares no constellation-node-sdk at all; owner decides'}
+- {repository: SEO-Bot, host: C2, metrics: none, traces: none, needs: 'instrumentation: it is Node.js/TypeScript, which the Python SDK does not cover; v2.3.0 released 2026-12-30, no OTEL deps in package.json; owner decides'}
+- {repository: l9-graphiti-memory, host: C1, metrics: none, traces: none, needs: 'a private route from C1 to the collector on C2; none exists. Also pins SDK tag v1.4.0 exactly (not the v1 channel) — move to v1 channel at 1.4.1; owner: memory-control-plane'}
 - {repository: l9-cognitive-runtime, host: 'none live', metrics: none, traces: none, needs: nothing until it is deployed}
 platform:
-- {repository: Gate_SDK, role: the instrumentation}
+- {repository: Gate_SDK, role: 'the instrumentation; 1.4.1 prepared (PR #127 merged 8e48349), tag/publication pending'}
 - {repository: l9-deploy, role: 'installs the stack, configures every release, emits deployment observations'}
-- {repository: l9-observability-core, role: the event contract}
+- {repository: l9-observability-core, role: 'the event contract; owns this file'}
 - {repository: l9-repo-template, role: 'births repositories; needs no telemetry code, because identity comes from the deployment'}
-- {repository: l9-semantic-compiler-engine, role: 'compiles node images; it already resolves the extra from the product''s lock'}
+- {repository: l9-semantic-compiler-engine, role: 'compiles node images; it already resolves the extra from the product lock'}
 not_a_service:
-  reason: they run in CI, on a workstation or on another vendor's host, and hold no route to the collector; CI health is Command Center's health.workflows
+  reason: they run in CI, on a workstation or on another vendor host, and hold no route to the collector; CI health is Command Center's health.workflows
   repositories: [.github, l9-assurance, l9-ci-core, l9-ci-debt-intelligence, l9-ci-debt-lsp, l9-ci-debt-resolver, l9-ci-sdk, l9-conformance, l9-constellation-ingest, l9-constellation-topology, l9-harness, l9-meta-injector, l9-pr-repair, l9-dependency-template, infisical-config]
 not_assessed:
-  reason: not read in this campaign
+  reason: not read in this refresh
   repositories: [L9-Ops-MCP, LLM-Router, Website-Bot, SplitWisely.ai, Mack-5.0, IdeaOS, l9-goose, quantum-dashboard, Quantum-Website-Cursor, safehavenrr-site, SustainabilitySolutions1, l9-wip]
 superseded: [l9-node-template, L9_Original_Repo, golden-repo]
+changes_since_2026-12-26:
+- 'Gate v1.5.0 -> v1.6.0 deployed (PR #199 OBJECT_NOT_FOUND classification live in source)'
+- 'Command Center 0.3.4 -> 0.4.0 deployed (PR #19 + #26 canonical observation consumption)'
+- 'SEO-Bot 2.2.0 -> 2.3.0'
+- 'Cursor-Governance and l9-command-center now verified pinning constellation-node-sdk==1.4.0 without the telemetry extra'
+- 'l9-graphiti-memory verified pinning SDK tag v1.4.0 exactly instead of the v1 channel'
+- 'l9-feedback-gateway verified declaring no constellation-node-sdk'
+- 'Gate_SDK 1.4.1 prepared (PR #127); publication still requires the v1.4.1 tag'
