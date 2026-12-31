@@ -8,18 +8,18 @@ as_of: '2026-12-31'
 # Live-trace proof still requires an authenticated Command Center/Tempo read; "observed" below
 # means deployed + sending per the campaign registers, not re-proven from this surface.
 services:
-- {repository: Constellation.Gate, host: C2, metrics: runtime, traces: 'deployed v1.6.0 (run 52997309617); pins constellation-node-sdk[telemetry] @v1', needs: 'read-only live verification: one Gate->worker trace + state.get not_found vs failed classification (Gate PR #199)'}
-- {repository: l9-state, host: C2, metrics: runtime, traces: 'not for requests from Gate', node_facts: none, needs: 'constellation-node-sdk[telemetry]==1.4.1 (currently ==1.4.0, no extra) and a regenerated node image; owner: l9-state'}
-- {repository: Cognitive.Engine.Graphs, host: C2, metrics: runtime, traces: 'not for requests from Gate', node_facts: none, needs: 'constellation-node-sdk[telemetry] via v1 at 1.4.1 (currently SDK via v1 tag, no extra in manifest); owner: CEG'}
-- {repository: Enrichment.Inference.Engine, host: C2, metrics: runtime, traces: 'live via own OTEL deps (3.2.0)', node_facts: none, needs: 'shared-SDK node-span integration at 1.4.1 (currently SDK via v1 + own opentelemetry deps); owner: EIE'}
-- {repository: l9-command-center, host: C2, metrics: 'its collector stack only', traces: none, needs: 'the SDK telemetry extra in its service image (currently constellation-node-sdk==1.4.0, no extra) + execution_span in its standard-library server where useful; owner: platform'}
-- {repository: Cursor-Governance, host: C2, metrics: none, traces: none, needs: 'the SDK telemetry extra in its service image (currently constellation-node-sdk==1.4.0, no extra); owner: Cursor-Governance'}
-- {repository: l9-feedback-gateway, host: C2, metrics: none, traces: none, needs: 'the SDK telemetry extra; it is a plain ASGI service and currently declares no constellation-node-sdk at all; owner decides'}
+- {repository: Constellation.Gate, host: C2, metrics: runtime, traces: 'deployed v1.6.0 (run 52997309617); pins constellation-node-sdk[telemetry] @v1', needs: 'read-only live verification: one Gate->worker trace + state.get not_found vs failed classification (Gate PR #199); coordination: Quantum-L9/Constellation.Gate#206'}
+- {repository: l9-state, host: C2, metrics: runtime, traces: 'not for requests from Gate', node_facts: none, needs: 'constellation-node-sdk[telemetry]==1.4.1 (currently ==1.4.0, no extra) and a regenerated node image; owner: l9-state; coordination: Quantum-L9/l9-state#154'}
+- {repository: Cognitive.Engine.Graphs, host: C2, metrics: runtime, traces: 'not for requests from Gate', node_facts: none, needs: 'constellation-node-sdk[telemetry] via v1 at 1.4.1 (currently SDK via v1 tag, no extra in manifest); owner: CEG; coordination: Quantum-L9/Cognitive.Engine.Graphs#947'}
+- {repository: Enrichment.Inference.Engine, host: C2, metrics: runtime, traces: 'live via own OTEL deps (3.2.0)', node_facts: none, needs: 'shared-SDK node-span integration at 1.4.1 (currently SDK via v1 + own opentelemetry deps); owner: EIE; coordination: Quantum-L9/Enrichment.Inference.Engine#672'}
+- {repository: l9-command-center, host: C2, metrics: 'its collector stack only', traces: none, needs: 'the SDK telemetry extra in its service image (currently constellation-node-sdk==1.4.0, no extra) + execution_span in its standard-library server where useful; owner: platform; coordination: Quantum-L9/l9-command-center#33'}
+- {repository: Cursor-Governance, host: C2, metrics: none, traces: none, needs: 'the SDK telemetry extra in its service image (currently constellation-node-sdk==1.4.0, no extra); owner: Cursor-Governance; coordination: Quantum-L9/Cursor-Governance#2508'}
+- {repository: l9-feedback-gateway, host: C2, metrics: none, traces: none, needs: 'the SDK telemetry extra; it is a plain ASGI service and currently declares no constellation-node-sdk at all; owner decides; coordination: Quantum-L9/l9-feedback-gateway#25 (informational)'}
 - {repository: SEO-Bot, host: C2, metrics: none, traces: none, needs: 'instrumentation: it is Node.js/TypeScript, which the Python SDK does not cover; v2.3.0 released 2026-12-30, no OTEL deps in package.json; owner decides'}
-- {repository: l9-graphiti-memory, host: C1, metrics: none, traces: none, needs: 'a private route from C1 to the collector on C2; none exists. Also pins SDK tag v1.4.0 exactly (not the v1 channel) — move to v1 channel at 1.4.1; owner: memory-control-plane'}
+- {repository: l9-graphiti-memory, host: C1, metrics: none, traces: none, needs: 'a private route from C1 to the collector on C2; none exists. Also pins SDK tag v1.4.0 exactly (not the v1 channel) — move to v1 channel at 1.4.1; owner: memory-control-plane; coordination: Quantum-L9/l9-graphiti-memory#453'}
 - {repository: l9-cognitive-runtime, host: 'none live', metrics: none, traces: none, needs: nothing until it is deployed}
 platform:
-- {repository: Gate_SDK, role: 'the instrumentation; 1.4.1 prepared (PR #127 merged 8e48349), tag/publication pending'}
+- {repository: Gate_SDK, role: 'the instrumentation; 1.4.1 PUBLISHED 2026-12-31 (PR #127 merged 8e48349; release run 53042398634 all 8 gates green; PyPI + GH release v1.4.1; v1 channel promoted to 8e48349)'}
 - {repository: l9-deploy, role: 'installs the stack, configures every release, emits deployment observations'}
 - {repository: l9-observability-core, role: 'the event contract; owns this file'}
 - {repository: l9-repo-template, role: 'births repositories; needs no telemetry code, because identity comes from the deployment'}
@@ -38,4 +38,4 @@ changes_since_2026-12-26:
 - 'Cursor-Governance and l9-command-center now verified pinning constellation-node-sdk==1.4.0 without the telemetry extra'
 - 'l9-graphiti-memory verified pinning SDK tag v1.4.0 exactly instead of the v1 channel'
 - 'l9-feedback-gateway verified declaring no constellation-node-sdk'
-- 'Gate_SDK 1.4.1 prepared (PR #127); publication still requires the v1.4.1 tag'
+- 'Gate_SDK 1.4.1 PUBLISHED 2026-12-31 (PR #127 8e48349; run 53042398634; v1==v1.4.1==8e48349; PyPI constellation-node-sdk 1.4.1 verified); downstream adoption coordination issues filed with owners (l9-state#154, CEG#947, EIE#672, Cursor-Governance#2508, l9-command-center#33, l9-graphiti-memory#453, l9-feedback-gateway#25, Constellation.Gate#206)'
