@@ -58,11 +58,11 @@ findings:
   status: deployed (Gate v1.6.0); live trace read still owed
   claim: test
   owner: Constellation.Gate
-  changes: ['https://github.com/Quantum-L9/Constellation.Gate/pull/183']
-  evidence: ['two real containers made one trace with correct parents, local run', 'Gate v1.6.0 deployed, l9-deploy run 52997309617 success 2026-12-31; pins constellation-node-sdk[telemetry] @v1, which promoted to 1.4.1 in release run 53042398634']
+  changes: ['https://github.com/Quantum-L9/Constellation.Gate/pull/183', 'https://github.com/Quantum-L9/Constellation.Gate/pull/207']
+  evidence: ['two real containers made one trace with correct parents, local run', 'Gate v1.6.0 deployed, l9-deploy run 52997309617 success 2026-12-31; pins constellation-node-sdk[telemetry] @v1, which promoted to 1.4.1 in release run 53042398634', '2026-12-31: requirements locks found stale at e0b2e027 (1.4.0) by scripts/validate_sdk_pin.py --verify-tag; PR #207 regenerated them via constellation-gate/scripts/lock_requirements.sh to 8e48349c (1.4.1), validator PASS, merged 32ac75d9; next Gate image build picks up 1.4.1']
   depends_on: [OR-05]
   limitation: 'a live Gate-to-worker trace has not been read back through an authenticated Command Center/Tempo read from the Manus surface; deployed is not claimed as operationally proven'
-  next: deploy workers on the corrected SDK, then read one real trace (coordination: Quantum-L9/Constellation.Gate#206)
+  next: 'deploy workers on the corrected SDK, then read one real trace (coordination: Quantum-L9/Constellation.Gate#206)'
 - id: OR-05
   work_package: WP2
   title: With FastAPI 0.162 or later, SDK 1.4.0 puts an execution's facts on a span the collector drops
@@ -72,7 +72,7 @@ findings:
   changes: ['https://github.com/Quantum-L9/Gate_SDK/pull/122', 'https://github.com/Quantum-L9/Gate_SDK/pull/127']
   evidence: ['one test fails on 1.4.0 with FastAPI 0.168.5 and passes on 0.141.1, 0.162.0 and 0.168.5', '1.4.1 qualified locally (995 passed, strict mypy, dep-audit) and published: release run 53042398634 all 8 gates green, 2026-12-31; PyPI verified; v1==v1.4.1==8e48349c00ab77d503a5c043f1660d0554694102']
   operator_decision: approve Gate_SDK release 1.4.1 (Founder, 2026-12-31; executed)
-  next: CEG takes the telemetry extra and EIE the new version on next builds via v1; State names 1.4.1[telemetry] and regenerates its image (coordination issues linked in adoption.yaml)
+  next: 'CEG lock verified at 1.4.1 (validate_sdk_pin.py --verify-tag PASS); its [telemetry] extra is deferred by operator decision CEG#441 to the planned org telemetry node. EIE lock verified at 1.4.1; direct-OTEL vs extra consolidation is an owner decision (#672). State PR #157 names 1.4.1[telemetry]; owner node-image regeneration outstanding. Gate locks refreshed to 1.4.1 (PR #207 merged). Memory exact-tag pin bumped to v1.4.1 (PR #454 merged; CI/dev group only, image unaffected)'
 - id: OR-06
   work_package: WP4
   title: Each deployment is one canonical observation, kept by a second system
@@ -130,13 +130,13 @@ findings:
   owner: l9-state
   evidence: ['snapshot of OR-02: 324 of 707 requests in the hour; Gate counts them all as state.get']
   inference: most are reads of a record that does not exist, which State also answers as failed; not proven
-  next: 'SDK 1.4.1 is released (OR-05) and Gate v1.6.0 carries PR #199 OBJECT_NOT_FOUND classification in source; the live not_found-vs-failed split still needs an authenticated metrics read and State on 1.4.1[telemetry] (coordination: Quantum-L9/l9-state#154, Quantum-L9/Constellation.Gate#206)'
+  next: 'SDK 1.4.1 is released (OR-05) and Gate v1.6.0 carries PR #199 OBJECT_NOT_FOUND classification in source; State adoption PR #157 is open (all checks pass except compiler-generated conformance, which awaits owner node-image regeneration via the pinned semantic compiler). The live not_found-vs-failed split still needs an authenticated metrics read and State deployed on 1.4.1[telemetry] (coordination: Quantum-L9/l9-state#154, Quantum-L9/Constellation.Gate#206)'
 - id: OR-11
   work_package: WP7
   title: Coverage of every repository
   status: refreshed 2026-12-31; downstream adoption coordinated per owner
   owner: each repository
-  evidence: ['adoption.yaml refreshed to 2026-12-31 (PR #42) and updated for the 1.4.1 publication (PR #43)', 'coordination issues: l9-state#154, Cognitive.Engine.Graphs#947, Enrichment.Inference.Engine#672, Cursor-Governance#2508, l9-command-center#33, l9-graphiti-memory#453, l9-feedback-gateway#25, Constellation.Gate#206']
+  evidence: ['adoption.yaml refreshed to 2026-12-31 (PR #42) and updated for the 1.4.1 publication (PR #43)', 'coordination issues: l9-state#154, Cognitive.Engine.Graphs#947, Enrichment.Inference.Engine#672, Cursor-Governance#2508, l9-command-center#33, l9-graphiti-memory#453, l9-feedback-gateway#25, Constellation.Gate#206', '2026-12-31 lane 2: Constellation.Gate locks refreshed to 1.4.1, PR #207 merged 32ac75d9', '2026-12-31 lane 2: l9-graphiti-memory exact-tag bump to v1.4.1, PR #454 merged e35f52aa (CI/dev group only)', '2026-12-31 lane 2: l9-state adoption PR #157 open; sole failing check is compiler-generated conformance pending owner node-image regeneration', '2026-12-31 lane 2: CEG#947 closed completed (lock verified at 1.4.1; [telemetry] extra deferred per CEG#441 operator decision)', '2026-12-31 lane 2: EIE#672 lock verified at 1.4.1; direct-OTEL consolidation left to owner', '2026-12-31 lane 2: CG#2508/CC#33/FG#25 read-only coordination notes posted; active CC-TELEMETRY lane PRs #2514/#35/#26 untouched, 1.4.1 bump sequenced after their merge', 'full record: evidence/2026-12-31-telemetry-lane2.md']
   next: owners land [telemetry] at 1.4.1 in their own repos; this register records proof only after live reads
 - id: OR-12
   work_package: WP1
