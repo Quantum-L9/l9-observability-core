@@ -62,7 +62,7 @@ findings:
   evidence: ['two real containers made one trace with correct parents, local run', 'Gate v1.6.0 deployed, l9-deploy run 52997309617 success 2026-12-31; pins constellation-node-sdk[telemetry] @v1, which promoted to 1.4.1 in release run 53042398634', '2026-12-31: requirements locks found stale at e0b2e027 (1.4.0) by scripts/validate_sdk_pin.py --verify-tag; PR #207 regenerated them via constellation-gate/scripts/lock_requirements.sh to 8e48349c (1.4.1), validator PASS, merged 32ac75d9; next Gate image build picks up 1.4.1']
   depends_on: [OR-05]
   limitation: 'a live Gate-to-worker trace has not been read back through an authenticated Command Center/Tempo read from the Manus surface; deployed is not claimed as operationally proven'
-  next: 'Gate 1.6.1 deployed (l9-deploy run 53077275390); all 8 actions routable per /v1/ready 2027-01-01. Remaining: authenticated CC/Tempo read of one real Gate-to-worker trace once L9_COMMAND_CENTER_TOKEN is bound (coordination: Quantum-L9/Constellation.Gate#206)'
+  next: 'Gate 1.6.1 deployed (l9-deploy run 53077275390); all 8 actions routable per /v1/ready 2027-01-01, re-verified live 2027-01-02 (GET gate.quantumaipartners.com/v1/ready -> 200, ready:true, 8 required actions converge/enrich/enrich-and-sync/graph-inference-result/match/sync/outcomes/resolve all routable). Remaining: authenticated CC/Tempo read of one real Gate-to-worker trace once L9_COMMAND_CENTER_TOKEN is bound (coordination: Quantum-L9/Constellation.Gate#206); token re-verified absent on the Manus surface 2027-01-02'
 - id: OR-05
   work_package: WP2
   title: With FastAPI 0.162 or later, SDK 1.4.0 puts an execution's facts on a span the collector drops
@@ -90,6 +90,7 @@ findings:
   - 'found by it: Command Center would never have read again a run that 0.3.4 remembered; its pull request 26 does. That reader, run outside production on the real run, kept the same event and receipt digests, and still had them on a second pass without a download'
   - '2026-12-31: Command Center 0.4.0 (dbb6091, carrying PR 19 faec944 + PR 26 7e964c9 + PR 10 aa648b9) deployed, l9-deploy run 52606072063 success; /health re-verified from the Manus surface returning version 0.4.0. The durable-consumption read of run 52586208992 through the deployed 0.4.0 is still owed: it needs an authenticated Command Center read, and no token is bound on the Manus surface. Deployed is not claimed as operationally proven.'
   - '2027-01-01: Command Center 0.5.0 deployed (l9-deploy run 53078974269 success; DEPLOY_RESULT confirms image sha256:bf1c3d6a on 10.90.20.10; /health reports 0.5.0). Authenticated durable read still owed: L9_COMMAND_CENTER_TOKEN is not bound on the Manus surface (client answers evidence unknown).'
+  - '2027-01-02: deployed Command Center re-verified live from the Manus surface: GET command-center.quantumaipartners.com/health -> 200 {"status":"ok","version":"0.5.1"}; /fleet and /snapshot answer 401 unauthenticated as designed. The durable-consumption read (run 52586208992 event digest sha256:72a794e0... through the deployed consumer) remains owed and token-bound; token re-verified absent 2027-01-02. Deployed is not claimed as operationally proven.'
   operator_decision: approve a Command Center release to C2 that carries its pull requests 19 and 26
   next: 'DURABLE_CONSUMPTION_PROVED needs an authenticated Command Center read showing run 52586208992 or a later run (e.g. CC 0.5.0 deploy run 53078974269) with its event digest; CC 0.5.0 deployed 2027-01-01, token bind is the only gate; see evidence/2026-12-31-operational-qualification.md'
 - id: OR-07
@@ -113,7 +114,7 @@ findings:
   claim: runtime
   owner: l9-deploy
   changes: ['https://github.com/Quantum-L9/l9-deploy/pull/235']
-  evidence: ['before: public /metrics answered 200', 'after: a real Caddy answered 404 to seven spellings of the path, local run', '2027-01-01: Gate 1.6.1 live on gate.quantumaipartners.com; GET /metrics returns 404 (runtime network only); see evidence/2026-12-31-operational-qualification.md']
+  evidence: ['before: public /metrics answered 200', 'after: a real Caddy answered 404 to seven spellings of the path, local run', '2027-01-01: Gate 1.6.1 live on gate.quantumaipartners.com; GET /metrics returns 404 (runtime network only); see evidence/2026-12-31-operational-qualification.md', '2027-01-02 re-verified live: GET gate.quantumaipartners.com/metrics -> 404; GET /v1/ready -> 200 ready:true with all 8 actions routable; CC /metrics also 404 public']
   operator_decision: approve a Gate deployment to C2; a site changes with its service's next deployment
 - id: OR-09
   work_package: WP1
@@ -131,7 +132,7 @@ findings:
   owner: l9-state
   evidence: ['snapshot of OR-02: 324 of 707 requests in the hour; Gate counts them all as state.get']
   inference: most are reads of a record that does not exist, which State also answers as failed; not proven
-  next: 'SDK 1.4.1 is released (OR-05) and Gate v1.6.0 carries PR #199 OBJECT_NOT_FOUND classification in source; State adoption PR #157 merged 23aa9e07 with CI-exact regenerated node image on 1.4.1[telemetry], but State has no version in the operator release order (l9-state release-approvals/) and is not yet released/deployed; the live not_found-vs-failed split still needs an owner State release decision plus an authenticated metrics read (coordination: Quantum-L9/l9-state#154, Quantum-L9/Constellation.Gate#206)'
+  next: 'SDK 1.4.1 is released (OR-05) and Gate v1.6.0 carries PR #199 OBJECT_NOT_FOUND classification in source; State adoption PR #157 merged 23aa9e07 with CI-exact regenerated node image on 1.4.1[telemetry]. Update 2027-01-02: l9-state v0.1.4 released 2027-01-01T09:31:12Z (L9 Release run 2027-01-01T09:31:50Z success on 924146b5; compare 23aa9e07...v0.1.4 = ahead 8, behind 0, so the 1.4.1 adoption is included); release body states public contracts unchanged from 0.1.3. No State deployment run evidenced on/after the release in the public run list (only pull_request conformance/validator runs) — deployment remains owner scope and is not claimed. The live not_found-vs-failed split still needs the owner State deployment plus an authenticated metrics read (coordination: Quantum-L9/l9-state#154, Quantum-L9/Constellation.Gate#206)'
 - id: OR-11
   work_package: WP7
   title: Coverage of every repository
